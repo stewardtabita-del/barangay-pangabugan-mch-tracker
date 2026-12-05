@@ -552,9 +552,6 @@ async function loadAllData() {
 async function registerPatient() {
   if (!form.value.full_name || !form.value.birth_date) return
 
-  async function registerPatient() {
-  if (!form.value.full_name || !form.value.birth_date) return
-
   const normalizedName = form.value.full_name.trim().toLowerCase()
   const duplicate = patients.value.find(
     (p) =>
