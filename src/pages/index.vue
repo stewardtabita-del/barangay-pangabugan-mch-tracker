@@ -415,9 +415,9 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { db, type Patient } from '@/db/dexie'
-import { saveOfflineRecord, pullFromCloud } from '@/services/syncService'
+import { saveOfflineRecord, pullFromCloud, SYNC_COMPLETE_EVENT } from '@/services/syncService'
 import { assessMaternalRisk } from '@/services/riskAssessmentService'
 
 const BARANGAY_NAME = 'Pangabugan'
@@ -611,9 +611,18 @@ async function saveImmunization() {
   await loadAllData()
 }
 
+const handleSyncComplete = () => {
+  void loadAllData()
+}
+
 onMounted(async () => {
+  window.addEventListener(SYNC_COMPLETE_EVENT, handleSyncComplete)
   await loadAllData()
   await pullFromCloud()
   await loadAllData()
+})
+
+onUnmounted(() => {
+  window.removeEventListener(SYNC_COMPLETE_EVENT, handleSyncComplete)
 })
 </script>
