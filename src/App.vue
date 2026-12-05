@@ -2,89 +2,120 @@
   <v-app>
     <v-app-bar v-if="auth.isAuthenticated" color="primary" density="comfortable" elevation="2">
       <template #prepend>
-        <router-link to="/" class="d-flex align-center text-decoration-none ml-2">
-          <div class="bg-white rounded-lg pa-1 d-flex align-center justify-center mr-3 elevation-1">
+        <router-link to="/" class="d-flex align-center text-decoration-none ml-1 ml-sm-2">
+          <div class="bg-white rounded-lg pa-1 d-flex align-center justify-center mr-2 mr-sm-3 elevation-1">
             <img
               src="/favicon.svg"
               alt="Barangay Pangabugan MCH Logo"
-              width="28"
-              height="28"
+              width="26"
+              height="26"
               style="display: block;"
             />
           </div>
         </router-link>
       </template>
 
-      <v-app-bar-title class="font-weight-bold text-body-1">
+      <v-app-bar-title class="font-weight-bold text-body-2 text-sm-body-1">
         <router-link to="/" class="text-white text-decoration-none">
-          Barangay Pangabugan MCH Tracker
+          <span class="d-sm-none">MCH Tracker</span>
+          <span class="d-none d-sm-inline">Barangay Pangabugan MCH Tracker</span>
         </router-link>
         <v-chip
           size="x-small"
           color="white"
           variant="tonal"
-          class="ml-2 font-weight-medium d-none d-sm-inline-flex"
+          class="ml-2 font-weight-medium d-none d-md-inline-flex"
         >
           {{ auth.profile?.role || 'STAFF' }} • Pangabugan
         </v-chip>
       </v-app-bar-title>
 
       <template #append>
-        <v-btn
-          to="/"
-          variant="text"
-          size="small"
-          prepend-icon="mdi-account-group-outline"
-          class="mr-1 text-none"
-        >
-          Patients
-        </v-btn>
+        <!-- Desktop Navigation Links -->
+        <div class="d-none d-md-flex align-center">
+          <v-btn
+            to="/"
+            variant="text"
+            size="small"
+            prepend-icon="mdi-account-group-outline"
+            class="mr-1 text-none"
+          >
+            Patients
+          </v-btn>
 
-        <v-btn
-          v-if="auth.isAdmin"
-          to="/triage"
-          variant="text"
-          size="small"
-          prepend-icon="mdi-alert-circle-outline"
-          class="mr-2 text-none"
-        >
-          High-Risk Triage
-        </v-btn>
+          <v-btn
+            v-if="auth.isAdmin"
+            to="/triage"
+            variant="text"
+            size="small"
+            prepend-icon="mdi-alert-circle-outline"
+            class="mr-2 text-none"
+          >
+            High-Risk Triage
+          </v-btn>
+        </div>
 
+        <!-- Mobile Navigation Menu (Patients / High-Risk Triage) -->
+        <v-menu v-if="auth.isAdmin" location="bottom end">
+          <template #activator="{ props }">
+            <v-btn
+              v-bind="props"
+              icon="mdi-menu"
+              variant="text"
+              size="small"
+              color="white"
+              class="d-md-none mr-1"
+              aria-label="Navigation menu"
+            />
+          </template>
+          <v-list density="compact">
+            <v-list-item to="/" prepend-icon="mdi-account-group-outline" title="Patients" />
+            <v-list-item to="/triage" prepend-icon="mdi-alert-circle-outline" title="High-Risk Triage" />
+          </v-list>
+        </v-menu>
+
+        <!-- Network Status -->
         <v-chip
           :color="isOnline ? 'success' : 'error'"
           variant="flat"
-          size="small"
-          class="mr-2 font-weight-bold"
+          size="x-small"
+          class="mr-1 mr-sm-2 font-weight-bold px-2"
         >
-          <v-icon start size="14">
+          <v-icon :start="true" size="13">
             {{ isOnline ? 'mdi-wifi' : 'mdi-wifi-off' }}
           </v-icon>
-          {{ isOnline ? 'Online' : 'Offline' }}
+          <span class="d-none d-sm-inline">{{ isOnline ? 'Online' : 'Offline' }}</span>
         </v-chip>
 
+        <!-- Always-visible Sync Button -->
         <v-btn
           size="small"
           variant="tonal"
           color="white"
-          prepend-icon="mdi-cloud-sync-outline"
-          class="mr-2 text-none"
+          class="mr-1 mr-sm-2 text-none px-2 px-sm-3"
+          min-width="36"
           :loading="isSyncing"
           :disabled="!isOnline"
+          aria-label="Sync records"
           @click="handleManualSync(true)"
         >
-          Sync{{ pendingCount > 0 ? ` (${pendingCount})` : '' }}
+          <v-icon size="18" class="mr-sm-1">mdi-cloud-sync-outline</v-icon>
+          <span class="d-none d-sm-inline">Sync</span>
+          <span v-if="pendingCount > 0" class="ml-1">({{ pendingCount }})</span>
         </v-btn>
 
+        <!-- Always-visible Logout Button -->
         <v-btn
           size="small"
           variant="text"
           color="white"
-          prepend-icon="mdi-logout"
-          class="text-none"
+          class="text-none px-2 px-sm-3"
+          min-width="36"
+          aria-label="Logout"
           @click="handleLogout"
         >
-          Logout
+          <v-icon size="18" class="mr-sm-1">mdi-logout</v-icon>
+          <span class="d-none d-sm-inline">Logout</span>
         </v-btn>
       </template>
     </v-app-bar>
@@ -115,7 +146,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { db } from '@/db/dexie'
 import { useAuthStore } from '@/stores/auth'
-import { processSyncQueue, pullFromCloud } from '@/services/syncService'
+import { processSyncQueue, pullFromCloud, SYNC_COMPLETE_EVENT } from '@/services/syncService'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -181,9 +212,14 @@ async function handleLogout() {
   router.push('/login')
 }
 
+const handleSyncEvent = () => {
+  void refreshPendingCount()
+}
+
 onMounted(async () => {
   window.addEventListener('online', updateNetworkStatus)
   window.addEventListener('offline', updateNetworkStatus)
+  window.addEventListener(SYNC_COMPLETE_EVENT, handleSyncEvent)
   await refreshPendingCount()
   pollTimer = window.setInterval(refreshPendingCount, 2000)
 })
@@ -191,6 +227,7 @@ onMounted(async () => {
 onUnmounted(() => {
   window.removeEventListener('online', updateNetworkStatus)
   window.removeEventListener('offline', updateNetworkStatus)
+  window.removeEventListener(SYNC_COMPLETE_EVENT, handleSyncEvent)
   if (pollTimer) clearInterval(pollTimer)
 })
 </script>
