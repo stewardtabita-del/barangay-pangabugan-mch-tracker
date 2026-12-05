@@ -6,6 +6,8 @@ type SyncableTable = 'patients' | 'prenatal_visits' | 'immunizations'
 const LAST_PULL_KEY = 'mch_last_cloud_pull_at'
 const AUTO_SYNC_INTERVAL_MS = 20000
 
+export const SYNC_COMPLETE_EVENT = 'mch:sync-complete'
+
 export interface SyncResult {
   syncedCount: number
   failedCount: number
@@ -111,11 +113,14 @@ export async function processSyncQueue(): Promise<SyncResult> {
  * without overwriting local records that still have pending offline changes
  * or have a newer local `updated_at` timestamp.
  */
-export async function pullFromCloud(since?: string): Promise<{ error: string | null }> {
-  if (!navigator.onLine) return { error: 'Device is offline.' }
+export async function pullFromCloud(since?: string): Promise<{ error: string | null; pulledCount: number }> {
+  if (!navigator.onLine) {
+    return { error: 'Device is offline.', pulledCount: 0 }
+  }
 
   const tables: SyncableTable[] = ['patients', 'prenatal_visits', 'immunizations']
   let maxTimestamp = since || ''
+  let pulledCount = 0
 
   for (const table of tables) {
     let query = supabase.from(table).select('*')
@@ -126,7 +131,7 @@ export async function pullFromCloud(since?: string): Promise<{ error: string | n
     const { data, error } = await query
     if (error) {
       console.error(`Pull failed for ${table}:`, error)
-      return { error: error.message }
+      return { error: error.message, pulledCount }
     }
 
     if (data && data.length > 0) {
@@ -156,7 +161,59 @@ export async function pullFromCloud(since?: string): Promise<{ error: string | n
 
       if (safeCloudRecords.length > 0) {
         await (db[table] as any).bulkPut(safeCloudRecords)
+        pulledCount += safeCloudRecords.length
       }
 
       for (const row of data) {
-        if (row.updated_at &&
+        if (row.updated_at && (!maxTimestamp || row.updated_at > maxTimestamp)) {
+          maxTimestamp = row.updated_at
+        }
+      }
+    }
+  }
+
+  if (maxTimestamp) {
+    localStorage.setItem(LAST_PULL_KEY, maxTimestamp)
+  }
+
+  if (pulledCount > 0) {
+    window.dispatchEvent(new CustomEvent(SYNC_COMPLETE_EVENT, { detail: { pulledCount } }))
+  }
+
+  return { error: null, pulledCount }
+}
+
+/**
+ * Runs a full two-way sync: pushes local pending changes, then pulls newer cloud records.
+ */
+export async function runFullSync(): Promise<void> {
+  if (!navigator.onLine) return
+  await processSyncQueue()
+  const lastPull = localStorage.getItem(LAST_PULL_KEY) || undefined
+  await pullFromCloud(lastPull)
+}
+
+/**
+ * Initializes automatic two-way sync across devices on startup,
+ * reconnect, tab focus, and periodic intervals while online.
+ */
+export function initAutoSync(): void {
+  void runFullSync()
+
+  window.addEventListener('online', () => {
+    console.log('Connection restored. Running two-way sync...')
+    void runFullSync()
+  })
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && navigator.onLine) {
+      void runFullSync()
+    }
+  })
+
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible' && navigator.onLine) {
+      void runFullSync()
+    }
+  }, AUTO_SYNC_INTERVAL_MS)
+}
