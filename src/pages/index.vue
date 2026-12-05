@@ -1,30 +1,86 @@
 ﻿<template>
-  <v-container class="py-6 px-4" style="max-width: 800px">
-    <!-- Collapsible Patient Registration Card -->
-    <v-card class="pa-6 mb-6" elevation="2">
-      <div class="d-flex justify-space-between align-center">
-        <div class="d-flex align-center ga-2">
-          <v-icon color="primary" size="28">mdi-account-plus</v-icon>
-          <span class="text-h6 font-weight-bold">Register New Patient</span>
+  <v-container class="py-5 px-4" style="max-width: 880px">
+    <!-- Hero Station Header & Quick Caseload Strip -->
+    <v-card class="hero-banner mb-5 pa-5 pa-sm-6 text-white" rounded="xl" elevation="2">
+      <div class="d-flex flex-wrap justify-space-between align-center ga-3">
+        <div>
+          <div class="d-flex align-center ga-2 mb-1">
+            <v-chip size="x-small" color="white" variant="flat" class="text-teal-darken-3 font-weight-bold">
+              BHS FIELD DIRECTORY
+            </v-chip>
+            <span class="text-caption text-teal-lighten-4">Barangay Pangabugan</span>
+          </div>
+          <h1 class="text-h5 text-sm-h4 font-weight-bold tracking-tight">
+            Maternal &amp; Child Registry
+          </h1>
+          <p class="text-body-2 text-teal-lighten-4 mt-1 mb-0">
+            Offline-ready patient tracking, prenatal AI risk screening, and DOH EPI immunization logs.
+          </p>
         </div>
+
         <v-btn
-          variant="text"
-          color="primary"
-          size="small"
-          class="text-none font-weight-bold"
+          color="white"
+          size="large"
+          rounded="pill"
+          class="text-teal-darken-3 font-weight-bold text-none px-5"
+          :prepend-icon="showRegForm ? 'mdi-close' : 'mdi-account-plus'"
+          elevation="1"
           @click="showRegForm = !showRegForm"
         >
-          {{ showRegForm ? 'Hide Form' : 'Show Form' }}
+          {{ showRegForm ? 'Close Form' : 'New Patient' }}
         </v-btn>
       </div>
 
-      <v-expand-transition>
-        <v-form v-if="showRegForm" class="mt-4" @submit.prevent="registerPatient">
+      <!-- Mini Caseload Stats -->
+      <v-row dense class="mt-4 pt-3 border-t-subtle">
+        <v-col cols="6" sm="3">
+          <div class="stat-pill pa-2 px-3 rounded-lg">
+            <div class="text-h6 font-weight-bold">{{ patients.length }}</div>
+            <div class="text-caption text-teal-lighten-4">Total Enrolled</div>
+          </div>
+        </v-col>
+        <v-col cols="6" sm="3">
+          <div class="stat-pill pa-2 px-3 rounded-lg">
+            <div class="text-h6 font-weight-bold">{{ pregnantCount }}</div>
+            <div class="text-caption text-teal-lighten-4">Pregnant Mothers</div>
+          </div>
+        </v-col>
+        <v-col cols="6" sm="3">
+          <div class="stat-pill pa-2 px-3 rounded-lg">
+            <div class="text-h6 font-weight-bold">{{ infantCount }}</div>
+            <div class="text-caption text-teal-lighten-4">Infants Tracked</div>
+          </div>
+        </v-col>
+        <v-col cols="6" sm="3">
+          <div class="stat-pill pa-2 px-3 rounded-lg">
+            <div class="text-h6 font-weight-bold text-amber-accent-2">{{ highRiskCount }}</div>
+            <div class="text-caption text-teal-lighten-4">High-Risk Flagged</div>
+          </div>
+        </v-col>
+      </v-row>
+    </v-card>
+
+    <!-- Collapsible Patient Registration Card -->
+    <v-expand-transition>
+      <v-card v-if="showRegForm" class="pa-5 pa-sm-6 mb-6 form-card" rounded="xl" elevation="2">
+        <div class="d-flex align-center ga-2 mb-4">
+          <v-avatar color="teal-lighten-5" size="38">
+            <v-icon color="teal-darken-2">mdi-account-heart-outline</v-icon>
+          </v-avatar>
+          <div>
+            <div class="text-subtitle-1 font-weight-bold">Enroll New Patient</div>
+            <div class="text-caption text-medium-emphasis">Saved locally first and auto-synced when online</div>
+          </div>
+        </div>
+
+        <v-form @submit.prevent="registerPatient">
           <v-text-field
             v-model="form.full_name"
-            label="Full Name"
+            label="Full Name (Last, First M.I.)"
+            prepend-inner-icon="mdi-account-outline"
             variant="outlined"
             density="comfortable"
+            rounded="lg"
             required
           />
 
@@ -32,243 +88,365 @@
             <v-col cols="12" sm="6">
               <v-select
                 v-model="form.patient_type"
-                :items="['PREGNANT', 'INFANT']"
-                label="Patient Type"
+                :items="[
+                  { title: 'Pregnant Mother', value: 'PREGNANT' },
+                  { title: 'Infant / Child', value: 'INFANT' }
+                ]"
+                label="Patient Category"
+                prepend-inner-icon="mdi-human-pregnant"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
                 required
               />
             </v-col>
             <v-col cols="12" sm="6">
               <v-text-field
                 v-model="form.birth_date"
-                label="Birth Date"
+                label="Date of Birth"
                 type="date"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
                 required
               />
             </v-col>
           </v-row>
 
           <v-row dense>
-            <v-col cols="12" sm="5">
+            <v-col cols="12" sm="4">
               <v-text-field
                 v-model="form.purok"
                 label="Purok"
                 placeholder="e.g. Purok 1"
+                prepend-inner-icon="mdi-map-marker-outline"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
                 required
               />
             </v-col>
-            <v-col cols="12" sm="7">
+            <v-col cols="12" sm="4">
               <v-text-field
                 model-value="Pangabugan"
                 label="Barangay"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
                 readonly
                 disabled
               />
             </v-col>
+            <v-col cols="12" sm="4">
+              <v-text-field
+                v-model="form.contact_number"
+                label="Mobile Number (Optional)"
+                placeholder="09XX-XXX-XXXX"
+                prepend-inner-icon="mdi-phone-outline"
+                variant="outlined"
+                density="comfortable"
+                rounded="lg"
+              />
+            </v-col>
           </v-row>
 
-          <v-text-field
-            v-model="form.contact_number"
-            label="Contact Number (Optional)"
-            variant="outlined"
-            density="comfortable"
-          />
-
-          <v-btn type="submit" color="primary" block size="large" class="mt-2 text-none font-weight-bold" elevation="1">
-            Save Patient Record
-          </v-btn>
+          <div class="d-flex justify-end ga-2 mt-2">
+            <v-btn variant="text" rounded="pill" class="text-none" @click="showRegForm = false">
+              Cancel
+            </v-btn>
+            <v-btn
+              type="submit"
+              color="teal-darken-2"
+              size="large"
+              rounded="pill"
+              class="text-none font-weight-bold px-6"
+              prepend-icon="mdi-content-save-check-outline"
+            >
+              Save Patient Record
+            </v-btn>
+          </div>
         </v-form>
-      </v-expand-transition>
+      </v-card>
+    </v-expand-transition>
+
+    <!-- Search & One-Tap Pill Filters -->
+    <v-card class="pa-4 mb-5" rounded="xl" variant="flat" color="white" elevation="1">
+      <v-text-field
+        v-model="searchQuery"
+        placeholder="Search patient name or Purok..."
+        density="comfortable"
+        variant="solo-filled"
+        flat
+        rounded="pill"
+        prepend-inner-icon="mdi-magnify"
+        clearable
+        hide-details
+        class="mb-3"
+      />
+
+      <div class="d-flex flex-wrap align-center justify-space-between ga-2">
+        <div class="d-flex flex-wrap ga-2">
+          <v-chip
+            :color="typeFilter === 'ALL' ? 'teal-darken-2' : undefined"
+            :variant="typeFilter === 'ALL' ? 'flat' : 'tonal'"
+            class="font-weight-medium cursor-pointer"
+            @click="typeFilter = 'ALL'"
+          >
+            All ({{ patients.length }})
+          </v-chip>
+          <v-chip
+            :color="typeFilter === 'PREGNANT' ? 'pink-darken-1' : undefined"
+            :variant="typeFilter === 'PREGNANT' ? 'flat' : 'tonal'"
+            prepend-icon="mdi-human-pregnant"
+            class="font-weight-medium cursor-pointer"
+            @click="typeFilter = 'PREGNANT'"
+          >
+            Pregnant ({{ pregnantCount }})
+          </v-chip>
+          <v-chip
+            :color="typeFilter === 'INFANT' ? 'light-blue-darken-2' : undefined"
+            :variant="typeFilter === 'INFANT' ? 'flat' : 'tonal'"
+            prepend-icon="mdi-baby-face-outline"
+            class="font-weight-medium cursor-pointer"
+            @click="typeFilter = 'INFANT'"
+          >
+            Infants ({{ infantCount }})
+          </v-chip>
+        </div>
+
+        <div class="d-flex align-center ga-1">
+          <span class="text-caption text-medium-emphasis mr-1">Risk:</span>
+          <v-chip
+            v-for="r in ['ALL', 'High', 'Mid', 'Low']"
+            :key="r"
+            size="small"
+            :color="riskFilter === r ? riskChipFilterColor(r) : undefined"
+            :variant="riskFilter === r ? 'flat' : 'outlined'"
+            class="cursor-pointer font-weight-medium"
+            @click="riskFilter = r"
+          >
+            {{ r === 'ALL' ? 'Any' : r }}
+          </v-chip>
+        </div>
+      </div>
     </v-card>
 
-    <!-- Search & Filter Bar -->
-    <div class="d-flex justify-space-between align-center mb-3">
-      <h3 class="text-h6 font-weight-bold text-primary">
-        Pangabugan Patient Directory ({{ filteredPatients.length }})
-      </h3>
+    <!-- Results Header -->
+    <div class="d-flex justify-space-between align-center mb-3 px-1">
+      <span class="text-subtitle-2 font-weight-bold text-medium-emphasis">
+        SHOWING {{ filteredPatients.length }} {{ filteredPatients.length === 1 ? 'RECORD' : 'RECORDS' }}
+      </span>
+      <v-btn
+        v-if="searchQuery || typeFilter !== 'ALL' || riskFilter !== 'ALL'"
+        size="x-small"
+        variant="text"
+        color="teal-darken-2"
+        class="text-none font-weight-bold"
+        @click="resetFilters"
+      >
+        Reset Filters
+      </v-btn>
     </div>
 
-    <v-row dense class="mb-4">
-      <v-col cols="12" sm="6">
-        <v-text-field
-          v-model="searchQuery"
-          label="Search name or purok..."
-          density="comfortable"
-          variant="outlined"
-          prepend-inner-icon="mdi-magnify"
-          clearable
-          hide-details
-        />
-      </v-col>
-      <v-col cols="6" sm="3">
-        <v-select
-          v-model="typeFilter"
-          :items="['ALL', 'PREGNANT', 'INFANT']"
-          label="Type"
-          density="comfortable"
-          variant="outlined"
-          hide-details
-        />
-      </v-col>
-      <v-col cols="6" sm="3">
-        <v-select
-          v-model="riskFilter"
-          :items="['ALL', 'High', 'Mid', 'Low']"
-          label="Risk"
-          density="comfortable"
-          variant="outlined"
-          hide-details
-        />
-      </v-col>
-    </v-row>
-
-    <!-- Filtered Patients List -->
+    <!-- Patient Cards List -->
     <v-card
       v-for="patient in filteredPatients"
       :key="patient.id"
-      class="pa-4 mb-4"
-      variant="outlined"
+      class="patient-card pa-4 pa-sm-5 mb-3"
+      :class="patient.patient_type === 'PREGNANT' ? 'accent-pregnant' : 'accent-infant'"
+      rounded="xl"
       elevation="1"
     >
-      <div class="d-flex justify-space-between align-start flex-wrap ga-2">
-        <div>
-          <router-link
-            :to="`/patients/${patient.id}`"
-            class="font-weight-bold text-h6 text-primary text-decoration-none"
+      <div class="d-flex justify-space-between align-start flex-wrap ga-3">
+        <!-- Left: Avatar + Identity -->
+        <div class="d-flex align-center ga-3">
+          <v-avatar
+            :color="patient.patient_type === 'PREGNANT' ? 'pink-lighten-5' : 'light-blue-lighten-5'"
+            size="48"
+            class="font-weight-bold"
           >
-            {{ patient.full_name }}
-          </router-link>
-          <div class="text-body-2 text-medium-emphasis mt-1">
-            <v-chip size="x-small" color="primary" variant="flat" class="mr-1 font-weight-bold">
-              {{ patient.patient_type }}
-            </v-chip>
-            {{ patient.purok }}, Brgy. {{ patient.barangay }}
+            <span
+              :class="patient.patient_type === 'PREGNANT' ? 'text-pink-darken-2' : 'text-light-blue-darken-3'"
+              class="text-subtitle-1 font-weight-bold"
+            >
+              {{ getInitials(patient.full_name) }}
+            </span>
+          </v-avatar>
+
+          <div>
+            <div class="d-flex align-center flex-wrap ga-2">
+              <router-link
+                :to="`/patients/${patient.id}`"
+                class="font-weight-bold text-subtitle-1 text-sm-h6 text-grey-darken-4 text-decoration-none hover-underline"
+              >
+                {{ patient.full_name }}
+              </router-link>
+              <v-chip
+                size="x-small"
+                :color="patient.patient_type === 'PREGNANT' ? 'pink-darken-1' : 'light-blue-darken-2'"
+                variant="tonal"
+                class="font-weight-bold"
+              >
+                {{ patient.patient_type === 'PREGNANT' ? 'PREGNANT' : 'INFANT' }}
+              </v-chip>
+            </div>
+
+            <div class="text-body-2 text-medium-emphasis mt-1 d-flex flex-wrap align-center ga-3">
+              <span class="d-inline-flex align-center ga-1">
+                <v-icon size="15">mdi-map-marker</v-icon>
+                {{ patient.purok }}, Pangabugan
+              </span>
+              <span class="d-inline-flex align-center ga-1">
+                <v-icon size="15">mdi-cake-variant-outline</v-icon>
+                {{ formatAgeLabel(patient.birth_date, patient.patient_type) }}
+              </span>
+            </div>
           </div>
         </div>
 
+        <!-- Right: Sync Status & History Link -->
         <div class="d-flex align-center ga-2">
-          <v-btn
-            :to="`/patients/${patient.id}`"
-            size="small"
-            variant="tonal"
-            color="primary"
-            class="text-none font-weight-medium"
-            prepend-icon="mdi-clipboard-text-outline"
-          >
-            History
-          </v-btn>
           <v-chip
             :color="patient.synced === 1 ? 'success' : 'warning'"
             size="small"
             variant="tonal"
+            :prepend-icon="patient.synced === 1 ? 'mdi-cloud-check-outline' : 'mdi-cloud-upload-outline'"
             class="font-weight-medium"
           >
             {{ patient.synced === 1 ? 'Synced' : 'Pending' }}
           </v-chip>
+          <v-btn
+            :to="`/patients/${patient.id}`"
+            size="small"
+            variant="outlined"
+            color="grey-darken-2"
+            rounded="pill"
+            class="text-none font-weight-bold"
+            prepend-icon="mdi-history"
+          >
+            History
+          </v-btn>
         </div>
       </div>
 
-      <!-- Prenatal Action & AI Risk Status for PREGNANT Patients -->
-      <div
-        v-if="patient.patient_type === 'PREGNANT'"
-        class="mt-4 pt-3 border-t d-flex justify-space-between align-center flex-wrap ga-2"
-      >
-        <div class="d-flex align-center ga-2">
-          <span class="text-body-2 text-medium-emphasis">AI Risk:</span>
-          <v-chip
-            v-if="latestRiskByPatient[patient.id]"
-            :color="riskColor(latestRiskByPatient[patient.id])"
-            size="small"
-            class="font-weight-bold px-3"
+      <!-- Bottom Clinical Status + Primary Action Bar -->
+      <div class="mt-4 pt-3 border-t d-flex justify-space-between align-center flex-wrap ga-2">
+        <!-- Pregnant Status -->
+        <template v-if="patient.patient_type === 'PREGNANT'">
+          <div class="d-flex align-center ga-2">
+            <span class="text-caption font-weight-bold text-medium-emphasis text-uppercase">Latest Triage:</span>
+            <v-chip
+              v-if="latestRiskByPatient[patient.id]"
+              :color="riskColor(latestRiskByPatient[patient.id])"
+              size="small"
+              variant="flat"
+              :prepend-icon="riskIcon(latestRiskByPatient[patient.id])"
+              class="font-weight-bold px-3"
+            >
+              {{ latestRiskByPatient[patient.id] }} Risk
+            </v-chip>
+            <v-chip v-else size="small" variant="tonal" color="grey">
+              Awaiting first checkup
+            </v-chip>
+          </div>
+
+          <v-btn
+            color="pink-darken-1"
+            variant="flat"
+            rounded="pill"
+            class="text-none font-weight-bold px-5"
+            prepend-icon="mdi-stethoscope"
+            @click="openCheckupDialog(patient)"
           >
-            {{ latestRiskByPatient[patient.id] }} Risk
-          </v-chip>
-          <span v-else class="text-body-2 text-disabled">No checkup yet</span>
-        </div>
+            Log Prenatal Checkup
+          </v-btn>
+        </template>
 
-        <v-btn
-          size="large"
-          color="secondary"
-          variant="tonal"
-          class="text-none font-weight-bold px-4"
-          prepend-icon="mdi-plus-circle-outline"
-          @click="openCheckupDialog(patient)"
-        >
-          Prenatal Checkup
-        </v-btn>
-      </div>
+        <!-- Infant Status -->
+        <template v-else>
+          <div class="d-flex align-center ga-2">
+            <span class="text-caption font-weight-bold text-medium-emphasis text-uppercase">Last Vaccine:</span>
+            <v-chip
+              v-if="immunizationSummaryByPatient[patient.id]"
+              color="light-blue-darken-2"
+              size="small"
+              variant="tonal"
+              prepend-icon="mdi-shield-check-outline"
+              class="font-weight-bold"
+            >
+              {{ immunizationSummaryByPatient[patient.id] }}
+            </v-chip>
+            <v-chip v-else size="small" variant="tonal" color="grey">
+              No doses logged yet
+            </v-chip>
+          </div>
 
-      <!-- Immunization Action & Status for INFANT Patients -->
-      <div
-        v-if="patient.patient_type === 'INFANT'"
-        class="mt-4 pt-3 border-t d-flex justify-space-between align-center flex-wrap ga-2"
-      >
-        <div class="d-flex align-center ga-2">
-          <span class="text-body-2 text-medium-emphasis">Last Vaccine:</span>
-          <v-chip
-            v-if="immunizationSummaryByPatient[patient.id]"
-            color="info"
-            size="small"
-            variant="tonal"
-            class="font-weight-medium"
+          <v-btn
+            color="light-blue-darken-2"
+            variant="flat"
+            rounded="pill"
+            class="text-none font-weight-bold px-5"
+            prepend-icon="mdi-needle"
+            @click="openVaccineDialog(patient)"
           >
-            {{ immunizationSummaryByPatient[patient.id] }}
-          </v-chip>
-          <span v-else class="text-body-2 text-disabled">No doses logged</span>
-        </div>
-
-        <v-btn
-          size="large"
-          color="primary"
-          variant="tonal"
-          class="text-none font-weight-bold px-4"
-          prepend-icon="mdi-needle"
-          @click="openVaccineDialog(patient)"
-        >
-          Immunization
-        </v-btn>
+            Record Vaccine
+          </v-btn>
+        </template>
       </div>
     </v-card>
 
-    <v-card v-if="filteredPatients.length === 0" class="pa-8 text-center text-medium-emphasis" variant="outlined">
-      <div class="text-h6">No patient records found.</div>
+    <!-- Empty State -->
+    <v-card v-if="filteredPatients.length === 0" class="pa-10 text-center" rounded="xl" variant="outlined">
+      <v-avatar color="teal-lighten-5" size="64" class="mb-3">
+        <v-icon color="teal-darken-2" size="34">mdi-account-search-outline</v-icon>
+      </v-avatar>
+      <div class="text-h6 font-weight-bold">No matching patient records</div>
+      <p class="text-body-2 text-medium-emphasis mt-1 mb-4">
+        Try clearing your search filters or enroll a new maternal/infant patient above.
+      </p>
+      <v-btn color="teal-darken-2" variant="tonal" rounded="pill" class="text-none" @click="resetFilters">
+        Show All Patients
+      </v-btn>
     </v-card>
 
     <!-- Prenatal Checkup & AI Risk Assessment Dialog -->
-    <v-dialog v-model="checkupDialog" max-width="560">
-      <v-card v-if="selectedPatient" class="pa-6">
-        <v-card-title class="px-0 text-h6 font-weight-bold mb-2">
-          Prenatal Checkup: {{ selectedPatient.full_name }}
-        </v-card-title>
+    <v-dialog v-model="checkupDialog" max-width="580">
+      <v-card v-if="selectedPatient" rounded="xl" class="overflow-hidden">
+        <div class="bg-pink-darken-1 text-white pa-5">
+          <div class="text-caption text-pink-lighten-4 font-weight-bold text-uppercase">
+            Prenatal Vitals &amp; AI Risk Triage
+          </div>
+          <div class="text-h6 font-weight-bold mt-1">
+            {{ selectedPatient.full_name }}
+          </div>
+          <div class="text-caption text-pink-lighten-4">
+            {{ selectedPatient.purok }}, Brgy. Pangabugan
+          </div>
+        </div>
 
-        <v-form @submit.prevent="saveCheckup">
+        <v-form class="pa-5 pa-sm-6" @submit.prevent="saveCheckup">
           <v-row dense>
-            <v-col cols="12" sm="6">
+            <v-col cols="6">
               <v-text-field
                 v-model.number="vitalsForm.gestational_weeks"
                 label="Gestational Weeks"
                 type="number"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
               />
             </v-col>
-            <v-col cols="12" sm="6">
+            <v-col cols="6">
               <v-text-field
                 v-model.number="vitalsForm.age"
-                label="Age (yrs)"
+                label="Mother Age (yrs)"
                 type="number"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
               />
             </v-col>
-            <v-col cols="12" sm="6">
+            <v-col cols="6">
               <v-text-field
                 v-model.number="vitalsForm.systolic_bp"
                 label="Systolic BP (mmHg)"
@@ -276,9 +454,10 @@
                 type="number"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
               />
             </v-col>
-            <v-col cols="12" sm="6">
+            <v-col cols="6">
               <v-text-field
                 v-model.number="vitalsForm.diastolic_bp"
                 label="Diastolic BP (mmHg)"
@@ -286,9 +465,10 @@
                 type="number"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
               />
             </v-col>
-            <v-col cols="12" sm="4">
+            <v-col cols="4">
               <v-text-field
                 v-model.number="vitalsForm.blood_glucose"
                 label="Glucose (mmol/L)"
@@ -297,9 +477,10 @@
                 type="number"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
               />
             </v-col>
-            <v-col cols="12" sm="4">
+            <v-col cols="4">
               <v-text-field
                 v-model.number="vitalsForm.body_temp"
                 label="Temp (°C)"
@@ -308,9 +489,10 @@
                 type="number"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
               />
             </v-col>
-            <v-col cols="12" sm="4">
+            <v-col cols="4">
               <v-text-field
                 v-model.number="vitalsForm.heart_rate"
                 label="Heart Rate (bpm)"
@@ -318,18 +500,20 @@
                 type="number"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
               />
             </v-col>
           </v-row>
 
           <v-alert
             :color="riskColor(liveRisk.level)"
+            :icon="riskIcon(liveRisk.level)"
             variant="tonal"
+            rounded="lg"
             class="my-3"
-            density="comfortable"
           >
             <div class="font-weight-bold text-body-1">
-              AI Assessment: {{ liveRisk.level }} Risk
+              AI Risk Classification: {{ liveRisk.level }} Risk
             </div>
             <ul class="pl-4 mt-1 text-body-2">
               <li v-for="(reason, idx) in liveRisk.reasons" :key="idx">
@@ -340,39 +524,60 @@
 
           <v-textarea
             v-model="vitalsForm.notes"
-            label="BHW Notes / Referral Remarks"
-            rows="3"
+            label="BHW Clinical Notes / Referral Remarks"
+            rows="2"
             variant="outlined"
             density="comfortable"
+            rounded="lg"
           />
 
-          <div class="d-flex justify-end ga-3 mt-4">
-            <v-btn variant="text" size="large" @click="checkupDialog = false">Cancel</v-btn>
-            <v-btn type="submit" color="primary" size="large" class="text-none font-weight-bold">Save Checkup</v-btn>
+          <div class="d-flex justify-end ga-2 mt-3">
+            <v-btn variant="text" rounded="pill" size="large" class="text-none" @click="checkupDialog = false">
+              Cancel
+            </v-btn>
+            <v-btn
+              type="submit"
+              color="pink-darken-1"
+              rounded="pill"
+              size="large"
+              class="text-none font-weight-bold px-6"
+            >
+              Save Checkup
+            </v-btn>
           </div>
         </v-form>
       </v-card>
     </v-dialog>
 
     <!-- Infant Immunization Dialog -->
-    <v-dialog v-model="vaccineDialog" max-width="500">
-      <v-card v-if="selectedPatient" class="pa-6">
-        <v-card-title class="px-0 text-h6 font-weight-bold mb-2">
-          Log Immunization: {{ selectedPatient.full_name }}
-        </v-card-title>
+    <v-dialog v-model="vaccineDialog" max-width="520">
+      <v-card v-if="selectedPatient" rounded="xl" class="overflow-hidden">
+        <div class="bg-light-blue-darken-2 text-white pa-5">
+          <div class="text-caption text-light-blue-lighten-4 font-weight-bold text-uppercase">
+            DOH Expanded Program on Immunization
+          </div>
+          <div class="text-h6 font-weight-bold mt-1">
+            {{ selectedPatient.full_name }}
+          </div>
+          <div class="text-caption text-light-blue-lighten-4">
+            {{ selectedPatient.purok }}, Brgy. Pangabugan
+          </div>
+        </div>
 
-        <v-form @submit.prevent="saveImmunization">
+        <v-form class="pa-5 pa-sm-6" @submit.prevent="saveImmunization">
           <v-select
             v-model="vaccineForm.vaccine_name"
             :items="dohVaccines"
             label="DOH EPI Vaccine"
+            prepend-inner-icon="mdi-needle"
             variant="outlined"
             density="comfortable"
+            rounded="lg"
             required
           />
 
           <v-row dense>
-            <v-col cols="12" sm="4">
+            <v-col cols="4">
               <v-text-field
                 v-model.number="vaccineForm.dose_number"
                 label="Dose #"
@@ -380,16 +585,18 @@
                 min="1"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
                 required
               />
             </v-col>
-            <v-col cols="12" sm="8">
+            <v-col cols="8">
               <v-text-field
                 v-model="vaccineForm.date_administered"
-                label="Date Given"
+                label="Date Administered"
                 type="date"
                 variant="outlined"
                 density="comfortable"
+                rounded="lg"
                 required
               />
             </v-col>
@@ -397,16 +604,27 @@
 
           <v-text-field
             v-model="vaccineForm.next_due_date"
-            label="Next Due Date (Optional)"
+            label="Next Follow-Up Due Date (Optional)"
             type="date"
             variant="outlined"
             density="comfortable"
+            rounded="lg"
             class="mt-1"
           />
 
-          <div class="d-flex justify-end ga-3 mt-4">
-            <v-btn variant="text" size="large" @click="vaccineDialog = false">Cancel</v-btn>
-            <v-btn type="submit" color="primary" size="large" class="text-none font-weight-bold">Save Vaccine</v-btn>
+          <div class="d-flex justify-end ga-2 mt-4">
+            <v-btn variant="text" rounded="pill" size="large" class="text-none" @click="vaccineDialog = false">
+              Cancel
+            </v-btn>
+            <v-btn
+              type="submit"
+              color="light-blue-darken-2"
+              rounded="pill"
+              size="large"
+              class="text-none font-weight-bold px-6"
+            >
+              Save Immunization
+            </v-btn>
           </div>
         </v-form>
       </v-card>
@@ -441,6 +659,12 @@ const patients = ref<Patient[]>([])
 const latestRiskByPatient = ref<Record<string, 'Low' | 'Mid' | 'High'>>({})
 const immunizationSummaryByPatient = ref<Record<string, string>>({})
 
+const pregnantCount = computed(() => patients.value.filter((p) => p.patient_type === 'PREGNANT').length)
+const infantCount = computed(() => patients.value.filter((p) => p.patient_type === 'INFANT').length)
+const highRiskCount = computed(() =>
+  patients.value.filter((p) => p.patient_type === 'PREGNANT' && latestRiskByPatient.value[p.id] === 'High').length
+)
+
 const filteredPatients = computed(() => {
   return patients.value.filter((p) => {
     const q = (searchQuery.value || '').toLowerCase()
@@ -456,6 +680,12 @@ const filteredPatients = computed(() => {
     return matchesSearch && matchesType && matchesRisk
   })
 })
+
+function resetFilters() {
+  searchQuery.value = ''
+  typeFilter.value = 'ALL'
+  riskFilter.value = 'ALL'
+}
 
 const form = ref({
   full_name: '',
@@ -497,10 +727,39 @@ function riskColor(level?: 'Low' | 'Mid' | 'High') {
   return 'success'
 }
 
+function riskChipFilterColor(r: string) {
+  if (r === 'High') return 'error'
+  if (r === 'Mid') return 'warning'
+  if (r === 'Low') return 'success'
+  return 'teal-darken-2'
+}
+
+function riskIcon(level?: 'Low' | 'Mid' | 'High') {
+  if (level === 'High') return 'mdi-alert-octagon'
+  if (level === 'Mid') return 'mdi-alert-circle'
+  return 'mdi-check-circle'
+}
+
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/)
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+}
+
 function calculateAge(birthDate: string): number | undefined {
   if (!birthDate) return undefined
   const diff = Date.now() - new Date(birthDate).getTime()
-  return Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25))
+  return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25)))
+}
+
+function formatAgeLabel(birthDate: string, type: 'PREGNANT' | 'INFANT') {
+  if (!birthDate) return 'No DOB'
+  const years = calculateAge(birthDate) ?? 0
+  if (type === 'INFANT' && years < 2) {
+    const months = Math.max(0, Math.floor((Date.now() - new Date(birthDate).getTime()) / (1000 * 60 * 60 * 24 * 30.4375)))
+    return months === 1 ? '1 mo old' : `${months} mos old`
+  }
+  return `${years} yrs old`
 }
 
 function openCheckupDialog(patient: Patient) {
@@ -641,3 +900,48 @@ onUnmounted(() => {
   window.removeEventListener(SYNC_COMPLETE_EVENT, handleSyncComplete)
 })
 </script>
+
+<style scoped>
+.hero-banner {
+  background: linear-gradient(135deg, #004d40 0%, #00796b 55%, #00897b 100%);
+}
+
+.border-t-subtle {
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.stat-pill {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(4px);
+}
+
+.form-card {
+  border: 1px solid rgba(0, 121, 107, 0.25);
+}
+
+.patient-card {
+  background: #ffffff;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.patient-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07) !important;
+}
+
+.accent-pregnant {
+  border-left: 5px solid #d81b60;
+}
+
+.accent-infant {
+  border-left: 5px solid #0288d1;
+}
+
+.hover-underline:hover {
+  text-decoration: underline !important;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+</style>
