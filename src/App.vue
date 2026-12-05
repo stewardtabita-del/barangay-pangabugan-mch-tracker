@@ -7,116 +7,116 @@
             <img
               src="/favicon.svg"
               alt="Barangay Pangabugan MCH Logo"
-              width="26"
-              height="26"
+              width="24"
+              height="24"
               style="display: block;"
             />
           </div>
         </router-link>
       </template>
 
-      <v-app-bar-title class="font-weight-bold text-body-2 text-sm-body-1">
+      <v-app-bar-title class="font-weight-bold text-body-2 text-sm-body-1 app-title">
         <router-link to="/" class="text-white text-decoration-none">
-          <span class="d-sm-none">MCH Tracker</span>
-          <span class="d-none d-sm-inline">Barangay Pangabugan MCH Tracker</span>
+          <span class="title-short">MCH</span>
+          <span class="title-full">Barangay Pangabugan MCH Tracker</span>
         </router-link>
         <v-chip
           size="x-small"
           color="white"
           variant="tonal"
-          class="ml-2 font-weight-medium d-none d-md-inline-flex"
+          class="ml-2 font-weight-medium title-badge"
         >
           {{ auth.profile?.role || 'STAFF' }} • Pangabugan
         </v-chip>
       </v-app-bar-title>
 
       <template #append>
-        <!-- Desktop Navigation Links -->
-        <div class="d-none d-md-flex align-center">
-          <v-btn
-            to="/"
-            variant="text"
-            size="small"
-            prepend-icon="mdi-account-group-outline"
-            class="mr-1 text-none"
-          >
-            Patients
-          </v-btn>
-
-          <v-btn
-            v-if="auth.isAdmin"
-            to="/triage"
-            variant="text"
-            size="small"
-            prepend-icon="mdi-alert-circle-outline"
-            class="mr-2 text-none"
-          >
-            High-Risk Triage
-          </v-btn>
-        </div>
-
-        <!-- Mobile Navigation Menu (Patients / High-Risk Triage) -->
-        <v-menu v-if="auth.isAdmin" location="bottom end">
-          <template #activator="{ props }">
+        <div class="nav-actions">
+          <!-- Desktop Navigation Links -->
+          <div class="desktop-links">
             <v-btn
-              v-bind="props"
-              icon="mdi-menu"
+              to="/"
               variant="text"
               size="small"
-              color="white"
-              class="d-md-none mr-1"
-              aria-label="Navigation menu"
-            />
-          </template>
-          <v-list density="compact">
-            <v-list-item to="/" prepend-icon="mdi-account-group-outline" title="Patients" />
-            <v-list-item to="/triage" prepend-icon="mdi-alert-circle-outline" title="High-Risk Triage" />
-          </v-list>
-        </v-menu>
+              prepend-icon="mdi-account-group-outline"
+              class="mr-1 text-none"
+            >
+              Patients
+            </v-btn>
 
-        <!-- Network Status -->
-        <v-chip
-          :color="isOnline ? 'success' : 'error'"
-          variant="flat"
-          size="x-small"
-          class="mr-1 mr-sm-2 font-weight-bold px-2"
-        >
-          <v-icon :start="true" size="13">
-            {{ isOnline ? 'mdi-wifi' : 'mdi-wifi-off' }}
-          </v-icon>
-          <span class="d-none d-sm-inline">{{ isOnline ? 'Online' : 'Offline' }}</span>
-        </v-chip>
+            <v-btn
+              v-if="auth.isAdmin"
+              to="/triage"
+              variant="text"
+              size="small"
+              prepend-icon="mdi-alert-circle-outline"
+              class="mr-2 text-none"
+            >
+              High-Risk Triage
+            </v-btn>
+          </div>
 
-        <!-- Always-visible Sync Button -->
-        <v-btn
-          size="small"
-          variant="tonal"
-          color="white"
-          class="mr-1 mr-sm-2 text-none px-2 px-sm-3"
-          min-width="36"
-          :loading="isSyncing"
-          :disabled="!isOnline"
-          aria-label="Sync records"
-          @click="handleManualSync(true)"
-        >
-          <v-icon size="18" class="mr-sm-1">mdi-cloud-sync-outline</v-icon>
-          <span class="d-none d-sm-inline">Sync</span>
-          <span v-if="pendingCount > 0" class="ml-1">({{ pendingCount }})</span>
-        </v-btn>
+          <!-- Mobile Navigation Menu -->
+          <v-menu v-if="auth.isAdmin" location="bottom end">
+            <template #activator="{ props }">
+              <v-btn
+                v-bind="props"
+                icon="mdi-menu"
+                variant="text"
+                size="small"
+                color="white"
+                class="mobile-menu-btn"
+                aria-label="Navigation menu"
+              />
+            </template>
+            <v-list density="compact">
+              <v-list-item to="/" prepend-icon="mdi-account-group-outline" title="Patients" />
+              <v-list-item to="/triage" prepend-icon="mdi-alert-circle-outline" title="High-Risk Triage" />
+            </v-list>
+          </v-menu>
 
-        <!-- Always-visible Logout Button -->
-        <v-btn
-          size="small"
-          variant="text"
-          color="white"
-          class="text-none px-2 px-sm-3"
-          min-width="36"
-          aria-label="Logout"
-          @click="handleLogout"
-        >
-          <v-icon size="18" class="mr-sm-1">mdi-logout</v-icon>
-          <span class="d-none d-sm-inline">Logout</span>
-        </v-btn>
+          <!-- Network Status -->
+          <v-chip
+            :color="isOnline ? 'success' : 'error'"
+            variant="flat"
+            size="x-small"
+            class="mr-1 mr-sm-2 font-weight-bold status-chip"
+          >
+            <v-icon :start="true" size="13">
+              {{ isOnline ? 'mdi-wifi' : 'mdi-wifi-off' }}
+            </v-icon>
+            <span class="status-label">{{ isOnline ? 'Online' : 'Offline' }}</span>
+          </v-chip>
+
+          <!-- Always-visible Sync Button -->
+          <v-btn
+            size="small"
+            variant="tonal"
+            color="white"
+            class="mr-1 mr-sm-2 text-none action-btn"
+            :loading="isSyncing"
+            :disabled="!isOnline"
+            aria-label="Sync records"
+            @click="handleManualSync(true)"
+          >
+            <v-icon size="18">mdi-cloud-sync-outline</v-icon>
+            <span class="action-label ml-1">Sync</span>
+            <span v-if="pendingCount > 0" class="ml-1">({{ pendingCount }})</span>
+          </v-btn>
+
+          <!-- Always-visible Logout Button -->
+          <v-btn
+            size="small"
+            variant="text"
+            color="white"
+            class="text-none action-btn"
+            aria-label="Logout"
+            @click="handleLogout"
+          >
+            <v-icon size="18">mdi-logout</v-icon>
+            <span class="action-label ml-1">Logout</span>
+          </v-btn>
+        </div>
       </template>
     </v-app-bar>
 
@@ -231,3 +231,49 @@ onUnmounted(() => {
   if (pollTimer) clearInterval(pollTimer)
 })
 </script>
+
+<style scoped>
+.nav-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.desktop-links {
+  display: flex;
+  align-items: center;
+}
+
+.mobile-menu-btn {
+  display: none;
+}
+
+.title-short {
+  display: none;
+}
+
+.action-btn {
+  min-width: 34px !important;
+  padding-inline: 8px !important;
+}
+
+@media (max-width: 600px) {
+  .desktop-links,
+  .title-full,
+  .title-badge,
+  .status-label,
+  .action-label {
+    display: none !important;
+  }
+
+  .mobile-menu-btn,
+  .title-short {
+    display: inline-flex !important;
+  }
+
+  .app-title {
+    min-width: 0 !important;
+    margin-right: 4px !important;
+  }
+}
+</style>
