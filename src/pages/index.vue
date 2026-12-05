@@ -432,7 +432,7 @@ const dohVaccines = [
   'MMR (Measles-Mumps-Rubella)'
 ]
 
-const showRegForm = ref(true)
+const showRegForm = ref(false)
 const searchQuery = ref('')
 const typeFilter = ref('ALL')
 const riskFilter = ref('ALL')
@@ -567,6 +567,7 @@ async function registerPatient() {
   form.value.birth_date = ''
   form.value.purok = ''
   form.value.contact_number = ''
+  showRegForm.value = false
 
   await loadAllData()
 }
