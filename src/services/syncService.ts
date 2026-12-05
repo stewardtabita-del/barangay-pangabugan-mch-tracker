@@ -3,6 +3,9 @@ import { supabase } from '@/lib/supabase'
 
 type SyncableTable = 'patients' | 'prenatal_visits' | 'immunizations'
 
+const LAST_PULL_KEY = 'mch_last_cloud_pull_at'
+const AUTO_SYNC_INTERVAL_MS = 20000
+
 export interface SyncResult {
   syncedCount: number
   failedCount: number
@@ -104,52 +107,56 @@ export async function processSyncQueue(): Promise<SyncResult> {
 }
 
 /**
- * Pulls latest cloud records from Supabase into local IndexedDB cache
- * without overwriting local records that still have pending offline changes.
+ * Pulls updated cloud records from Supabase into local IndexedDB cache
+ * without overwriting local records that still have pending offline changes
+ * or have a newer local `updated_at` timestamp.
  */
-export async function pullFromCloud(): Promise<{ error: string | null }> {
+export async function pullFromCloud(since?: string): Promise<{ error: string | null }> {
   if (!navigator.onLine) return { error: 'Device is offline.' }
 
   const tables: SyncableTable[] = ['patients', 'prenatal_visits', 'immunizations']
+  let maxTimestamp = since || ''
 
   for (const table of tables) {
-    const { data, error } = await supabase.from(table).select('*')
+    let query = supabase.from(table).select('*')
+    if (since) {
+      query = query.gt('updated_at', since)
+    }
+
+    const { data, error } = await query
     if (error) {
       console.error(`Pull failed for ${table}:`, error)
       return { error: error.message }
     }
 
-    if (data) {
-      // Find IDs that currently have unsynced local changes so we don't clobber them
+    if (data && data.length > 0) {
       const unsyncedLocal = await (db[table] as any)
         .where('synced')
         .equals(0)
         .toArray()
       const unsyncedIds = new Set(unsyncedLocal.map((r: any) => r.id))
 
+      const existingLocal = await (db[table] as any).bulkGet(
+        data.map((row: any) => row.id)
+      )
+      const localById = new Map(
+        existingLocal.filter(Boolean).map((r: any) => [r.id, r])
+      )
+
       const safeCloudRecords = data
-        .filter((row) => !unsyncedIds.has(row.id))
-        .map((row) => ({ ...row, synced: 1 }))
+        .filter((row: any) => {
+          if (unsyncedIds.has(row.id)) return false
+          const localRow: any = localById.get(row.id)
+          if (localRow?.updated_at && row.updated_at) {
+            return new Date(row.updated_at).getTime() >= new Date(localRow.updated_at).getTime()
+          }
+          return true
+        })
+        .map((row: any) => ({ ...row, synced: 1 }))
 
       if (safeCloudRecords.length > 0) {
         await (db[table] as any).bulkPut(safeCloudRecords)
       }
-    }
-  }
 
-  return { error: null }
-}
-
-/**
- * Initializes automatic sync whenever the browser reconnects to the internet.
- */
-export function initAutoSync() {
-  window.addEventListener('online', () => {
-    console.log('Connection restored. Syncing offline records...')
-    processSyncQueue()
-  })
-
-  if (navigator.onLine) {
-    processSyncQueue()
-  }
-}
+      for (const row of data) {
+        if (row.updated_at &&
