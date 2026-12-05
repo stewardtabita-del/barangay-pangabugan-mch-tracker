@@ -1,4 +1,4 @@
-import { db } from '@/db/dexie'
+﻿import { db } from '@/db/dexie'
 import { supabase } from '@/lib/supabase'
 
 type SyncableTable = 'patients' | 'prenatal_visits' | 'immunizations'
@@ -65,6 +65,40 @@ export async function saveOfflineRecord<T extends { id: string; updated_at: stri
   return { syncedCount: 0, failedCount: 0, lastError: null }
 }
 
+/**
+ * Deletes a record locally from IndexedDB first, then queues a DELETE for Supabase sync.
+ */
+export async function deleteOfflineRecord(
+  tableName: SyncableTable,
+  recordId: string
+): Promise<SyncResult> {
+  await (db[tableName] as any).delete(recordId)
+
+  const existingQueueItems = await db.sync_queue
+    .where('record_id')
+    .equals(recordId)
+    .toArray()
+
+  for (const existing of existingQueueItems) {
+    if (existing.queue_id !== undefined) {
+      await db.sync_queue.delete(existing.queue_id)
+    }
+  }
+
+  await db.sync_queue.add({
+    table_name: tableName,
+    operation: 'DELETE',
+    record_id: recordId,
+    payload: { id: recordId },
+    created_at: new Date().toISOString()
+  })
+
+  if (navigator.onLine) {
+    return await processSyncQueue()
+  }
+
+  return { syncedCount: 0, failedCount: 0, lastError: null }
+}
 /**
  * Processes all pending items in `sync_queue` and pushes them to Supabase.
  */

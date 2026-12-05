@@ -92,7 +92,8 @@
             </div>
           </div>
 
-          <div>
+          <!-- Primary & Edit/Delete Profile Actions -->
+          <div class="d-flex flex-wrap align-center ga-2">
             <v-btn
               v-if="patient.patient_type === 'PREGNANT'"
               color="white"
@@ -101,7 +102,7 @@
               class="text-pink-darken-2 font-weight-bold text-none px-5"
               prepend-icon="mdi-stethoscope"
               elevation="1"
-              @click="openCheckupDialog"
+              @click="openNewCheckupDialog"
             >
               New Checkup
             </v-btn>
@@ -113,10 +114,27 @@
               class="text-light-blue-darken-3 font-weight-bold text-none px-5"
               prepend-icon="mdi-needle"
               elevation="1"
-              @click="openVaccineDialog"
+              @click="openNewVaccineDialog"
             >
               Record Vaccine
             </v-btn>
+
+            <v-btn
+              color="white"
+              variant="tonal"
+              icon="mdi-pencil-outline"
+              size="small"
+              title="Edit Patient Profile"
+              @click="openEditProfileDialog"
+            />
+            <v-btn
+              color="white"
+              variant="tonal"
+              icon="mdi-delete-outline"
+              size="small"
+              title="Delete Patient Record"
+              @click="confirmDelete('patients', patient.id, patient.full_name)"
+            />
           </div>
         </div>
       </v-card>
@@ -151,7 +169,7 @@
             rounded="pill"
             class="text-none font-weight-bold px-5"
             prepend-icon="mdi-plus"
-            @click="openCheckupDialog"
+            @click="openNewCheckupDialog"
           >
             Log First Checkup
           </v-btn>
@@ -182,12 +200,12 @@
               </v-chip>
             </div>
 
-            <div class="d-flex align-center ga-2">
+            <div class="d-flex align-center ga-1 flex-wrap">
               <v-chip
                 :color="visit.synced === 1 ? 'success' : 'warning'"
                 size="small"
                 variant="tonal"
-                class="font-weight-bold"
+                class="font-weight-bold mr-1"
               >
                 {{ visit.synced === 1 ? 'Synced' : 'Pending' }}
               </v-chip>
@@ -196,10 +214,26 @@
                 size="small"
                 variant="flat"
                 :prepend-icon="riskIcon(visit.ai_risk_level)"
-                class="font-weight-bold px-3"
+                class="font-weight-bold px-3 mr-1"
               >
                 {{ visit.ai_risk_level || 'Low' }} Risk
               </v-chip>
+              <v-btn
+                icon="mdi-pencil-outline"
+                size="x-small"
+                variant="text"
+                color="teal-lighten-3"
+                title="Edit Checkup"
+                @click="openEditCheckupDialog(visit)"
+              />
+              <v-btn
+                icon="mdi-delete-outline"
+                size="x-small"
+                variant="text"
+                color="red-accent-2"
+                title="Delete Checkup"
+                @click="confirmDelete('prenatal_visits', visit.id, `Checkup on ${visit.visit_date}`)"
+              />
             </div>
           </div>
 
@@ -261,7 +295,7 @@
             v-if="visit.notes"
             class="mt-3 pa-3 rounded-lg notes-box text-body-2 text-white d-flex align-start ga-2"
           >
-            <v-icon size="18" color="amber-accent-2" class="mt-0">mdi-note-text-outline</v-icon>
+            <v-icon size="18" color="amber-accent-2">mdi-note-text-outline</v-icon>
             <div>
               <strong class="text-caption text-uppercase text-amber-accent-2 d-block">BHW Notes</strong>
               {{ visit.notes }}
@@ -300,7 +334,7 @@
             rounded="pill"
             class="text-light-blue-darken-4 font-weight-bold text-none px-5"
             prepend-icon="mdi-plus"
-            @click="openVaccineDialog"
+            @click="openNewVaccineDialog"
           >
             Log First Vaccine
           </v-btn>
@@ -340,13 +374,13 @@
               </div>
             </div>
 
-            <div class="d-flex align-center ga-2">
+            <div class="d-flex align-center ga-1 flex-wrap">
               <v-chip
                 v-if="shot.next_due_date"
                 :color="isOverdue(shot.next_due_date) ? 'error' : 'info'"
                 size="small"
                 variant="tonal"
-                class="font-weight-bold"
+                class="font-weight-bold mr-1"
               >
                 {{ isOverdue(shot.next_due_date) ? 'Follow-up Overdue' : 'Scheduled' }}
               </v-chip>
@@ -354,31 +388,149 @@
                 :color="shot.synced === 1 ? 'success' : 'warning'"
                 size="small"
                 variant="tonal"
-                class="font-weight-bold"
+                class="font-weight-bold mr-1"
               >
                 {{ shot.synced === 1 ? 'Synced' : 'Pending' }}
               </v-chip>
+              <v-btn
+                icon="mdi-pencil-outline"
+                size="x-small"
+                variant="text"
+                color="teal-lighten-3"
+                title="Edit Vaccine Record"
+                @click="openEditVaccineDialog(shot)"
+              />
+              <v-btn
+                icon="mdi-delete-outline"
+                size="x-small"
+                variant="text"
+                color="red-accent-2"
+                title="Delete Vaccine Record"
+                @click="confirmDelete('immunizations', shot.id, `${shot.vaccine_name} (Dose ${shot.dose_number})`)"
+              />
             </div>
           </div>
         </v-card>
       </template>
 
-      <!-- Prenatal Checkup Dialog -->
+      <!-- Edit Patient Profile Dialog -->
+      <v-dialog v-model="editProfileDialog" max-width="520">
+        <v-card rounded="xl" class="chart-surface overflow-hidden">
+          <div class="bg-teal-darken-3 text-white pa-5">
+            <div class="text-caption text-teal-lighten-4 font-weight-bold text-uppercase">
+              Patient Registry Correction
+            </div>
+            <div class="text-h6 font-weight-bold mt-1">Edit Patient Profile</div>
+          </div>
+
+          <v-form class="pa-5 pa-sm-6" @submit.prevent="saveEditedProfile">
+            <v-text-field
+              v-model="profileForm.full_name"
+              label="Full Name (Last, First M.I.)"
+              prepend-inner-icon="mdi-account-outline"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+              required
+            />
+
+            <v-row dense>
+              <v-col cols="12" sm="6">
+                <v-select
+                  v-model="profileForm.patient_type"
+                  :items="[
+                    { title: 'Pregnant Mother', value: 'PREGNANT' },
+                    { title: 'Infant / Child', value: 'INFANT' }
+                  ]"
+                  label="Patient Category"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                  required
+                />
+              </v-col>
+              <v-col cols="12" sm="6">
+                <v-text-field
+                  v-model="profileForm.birth_date"
+                  label="Date of Birth"
+                  type="date"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                  required
+                />
+              </v-col>
+            </v-row>
+
+            <v-row dense>
+              <v-col cols="12" sm="6">
+                <v-text-field
+                  v-model="profileForm.purok"
+                  label="Purok"
+                  prepend-inner-icon="mdi-map-marker-outline"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                  required
+                />
+              </v-col>
+              <v-col cols="12" sm="6">
+                <v-text-field
+                  v-model="profileForm.contact_number"
+                  label="Mobile Number (Optional)"
+                  prepend-inner-icon="mdi-phone-outline"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                />
+              </v-col>
+            </v-row>
+
+            <div class="d-flex justify-end ga-2 mt-3">
+              <v-btn variant="text" rounded="pill" class="text-none" @click="editProfileDialog = false">
+                Cancel
+              </v-btn>
+              <v-btn
+                type="submit"
+                color="teal-accent-3"
+                rounded="pill"
+                class="text-teal-darken-4 font-weight-bold text-none px-6"
+              >
+                Save Changes
+              </v-btn>
+            </div>
+          </v-form>
+        </v-card>
+      </v-dialog>
+
+      <!-- Prenatal Checkup Dialog (New & Edit) -->
       <v-dialog v-model="checkupDialog" max-width="580">
         <v-card rounded="xl" class="chart-surface overflow-hidden">
           <div class="bg-pink-darken-2 text-white pa-5">
             <div class="text-caption text-pink-lighten-4 font-weight-bold text-uppercase">
-              Prenatal Vitals &amp; AI Risk Triage
+              {{ editingVisitId ? 'Edit Prenatal Checkup' : 'Prenatal Vitals & AI Risk Triage' }}
             </div>
             <div class="text-h6 font-weight-bold mt-1">{{ patient.full_name }}</div>
           </div>
 
           <v-form class="pa-5 pa-sm-6" @submit.prevent="saveCheckup">
-          <v-alert v-if="checkupError" type="error" variant="tonal" density="compact" rounded="lg" class="mb-3">
-            {{ checkupError }}
-          </v-alert>
+            <v-alert v-if="checkupError" type="error" variant="tonal" density="compact" rounded="lg" class="mb-3">
+              {{ checkupError }}
+            </v-alert>
+
             <v-row dense>
-              <v-col cols="6">
+              <v-col cols="12" sm="4">
+                <v-text-field
+                  v-model="vitalsForm.visit_date"
+                  label="Visit Date"
+                  type="date"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                  required
+                />
+              </v-col>
+              <v-col cols="6" sm="4">
                 <v-text-field
                   v-model.number="vitalsForm.gestational_weeks"
                   label="Gestational Weeks"
@@ -388,7 +540,7 @@
                   rounded="lg"
                 />
               </v-col>
-              <v-col cols="6">
+              <v-col cols="6" sm="4">
                 <v-text-field
                   v-model.number="vitalsForm.age"
                   label="Mother Age (yrs)"
@@ -494,19 +646,19 @@
                 size="large"
                 class="text-none font-weight-bold px-6"
               >
-                Save Checkup
+                {{ editingVisitId ? 'Update Checkup' : 'Save Checkup' }}
               </v-btn>
             </div>
           </v-form>
         </v-card>
       </v-dialog>
 
-      <!-- Infant Immunization Dialog -->
+      <!-- Infant Immunization Dialog (New & Edit) -->
       <v-dialog v-model="vaccineDialog" max-width="520">
         <v-card rounded="xl" class="chart-surface overflow-hidden">
           <div class="bg-light-blue-darken-3 text-white pa-5">
             <div class="text-caption text-light-blue-lighten-4 font-weight-bold text-uppercase">
-              DOH Expanded Program on Immunization
+              {{ editingShotId ? 'Edit Immunization Record' : 'DOH Expanded Program on Immunization' }}
             </div>
             <div class="text-h6 font-weight-bold mt-1">{{ patient.full_name }}</div>
           </div>
@@ -570,10 +722,42 @@
                 size="large"
                 class="text-light-blue-darken-4 font-weight-bold text-none px-6"
               >
-                Save Immunization
+                {{ editingShotId ? 'Update Immunization' : 'Save Immunization' }}
               </v-btn>
             </div>
           </v-form>
+        </v-card>
+      </v-dialog>
+
+      <!-- Delete Confirmation Dialog -->
+      <v-dialog v-model="deleteDialog" max-width="440">
+        <v-card rounded="xl" class="chart-surface overflow-hidden">
+          <div class="bg-red-darken-3 text-white pa-4 d-flex align-center ga-2">
+            <v-icon>mdi-alert-circle-outline</v-icon>
+            <span class="text-subtitle-1 font-weight-bold">Confirm Record Deletion</span>
+          </div>
+          <div class="pa-5">
+            <p class="text-body-2 text-white mb-2">
+              Are you sure you want to delete <strong>{{ deleteTarget?.label }}</strong>?
+            </p>
+            <p class="text-caption text-teal-lighten-3 mb-4">
+              This removes the record locally and queues a permanent deletion in Supabase on sync.
+            </p>
+            <div class="d-flex justify-end ga-2">
+              <v-btn variant="text" rounded="pill" class="text-none" @click="deleteDialog = false">
+                Cancel
+              </v-btn>
+              <v-btn
+                color="error"
+                variant="flat"
+                rounded="pill"
+                class="font-weight-bold text-none px-5"
+                @click="executeDelete"
+              >
+                Delete Permanently
+              </v-btn>
+            </div>
+          </div>
         </v-card>
       </v-dialog>
     </template>
@@ -582,12 +766,13 @@
 
 <script lang="ts" setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { db, type Patient, type PrenatalVisit, type Immunization } from '@/db/dexie'
-import { saveOfflineRecord, SYNC_COMPLETE_EVENT } from '@/services/syncService'
+import { saveOfflineRecord, deleteOfflineRecord, SYNC_COMPLETE_EVENT } from '@/services/syncService'
 import { assessMaternalRisk } from '@/services/riskAssessmentService'
 
 const route = useRoute()
+const router = useRouter()
 const patientId = (route.params as { id: string }).id
 
 const dohVaccines = [
@@ -604,9 +789,20 @@ const patient = ref<Patient | undefined>()
 const prenatalVisits = ref<PrenatalVisit[]>([])
 const immunizations = ref<Immunization[]>([])
 
+const editProfileDialog = ref(false)
+const profileForm = ref({
+  full_name: '',
+  patient_type: 'PREGNANT' as 'PREGNANT' | 'INFANT',
+  birth_date: '',
+  purok: '',
+  contact_number: ''
+})
+
 const checkupError = ref('')
 const checkupDialog = ref(false)
+const editingVisitId = ref<string | null>(null)
 const vitalsForm = ref({
+  visit_date: new Date().toISOString().split('T')[0],
   age: undefined as number | undefined,
   gestational_weeks: undefined as number | undefined,
   systolic_bp: undefined as number | undefined,
@@ -618,12 +814,20 @@ const vitalsForm = ref({
 })
 
 const vaccineDialog = ref(false)
+const editingShotId = ref<string | null>(null)
 const vaccineForm = ref({
   vaccine_name: 'BCG',
   dose_number: 1,
   date_administered: new Date().toISOString().split('T')[0],
   next_due_date: ''
 })
+
+const deleteDialog = ref(false)
+const deleteTarget = ref<{
+  table: 'patients' | 'prenatal_visits' | 'immunizations'
+  id: string
+  label: string
+} | null>(null)
 
 const liveRisk = computed(() => assessMaternalRisk(vitalsForm.value))
 
@@ -675,10 +879,41 @@ function isOverdue(dueDate?: string) {
   return dueDate < new Date().toISOString().split('T')[0]
 }
 
-function openCheckupDialog() {
-  checkupError.value = ''
+function openEditProfileDialog() {
   if (!patient.value) return
+  profileForm.value = {
+    full_name: patient.value.full_name,
+    patient_type: patient.value.patient_type,
+    birth_date: patient.value.birth_date,
+    purok: patient.value.purok || '',
+    contact_number: patient.value.contact_number || ''
+  }
+  editProfileDialog.value = true
+}
+
+async function saveEditedProfile() {
+  if (!patient.value || !profileForm.value.full_name || !profileForm.value.birth_date) return
+
+  await saveOfflineRecord('patients', {
+    ...patient.value,
+    full_name: profileForm.value.full_name.trim(),
+    patient_type: profileForm.value.patient_type,
+    birth_date: profileForm.value.birth_date,
+    purok: profileForm.value.purok.trim(),
+    contact_number: profileForm.value.contact_number.trim() || undefined,
+    updated_at: new Date().toISOString()
+  })
+
+  editProfileDialog.value = false
+  await loadPatientDetails()
+}
+
+function openNewCheckupDialog() {
+  if (!patient.value) return
+  editingVisitId.value = null
+  checkupError.value = ''
   vitalsForm.value = {
+    visit_date: new Date().toISOString().split('T')[0],
     age: calculateAge(patient.value.birth_date),
     gestational_weeks: undefined,
     systolic_bp: undefined,
@@ -691,7 +926,25 @@ function openCheckupDialog() {
   checkupDialog.value = true
 }
 
-function openVaccineDialog() {
+function openEditCheckupDialog(visit: PrenatalVisit) {
+  editingVisitId.value = visit.id
+  checkupError.value = ''
+  vitalsForm.value = {
+    visit_date: visit.visit_date,
+    age: visit.age,
+    gestational_weeks: visit.gestational_weeks,
+    systolic_bp: visit.systolic_bp,
+    diastolic_bp: visit.diastolic_bp,
+    blood_glucose: visit.blood_glucose,
+    body_temp: visit.body_temp,
+    heart_rate: visit.heart_rate,
+    notes: visit.notes || ''
+  }
+  checkupDialog.value = true
+}
+
+function openNewVaccineDialog() {
+  editingShotId.value = null
   vaccineForm.value = {
     vaccine_name: 'BCG',
     dose_number: 1,
@@ -699,6 +952,48 @@ function openVaccineDialog() {
     next_due_date: ''
   }
   vaccineDialog.value = true
+}
+
+function openEditVaccineDialog(shot: Immunization) {
+  editingShotId.value = shot.id
+  vaccineForm.value = {
+    vaccine_name: shot.vaccine_name,
+    dose_number: shot.dose_number,
+    date_administered: shot.date_administered,
+    next_due_date: shot.next_due_date || ''
+  }
+  vaccineDialog.value = true
+}
+
+function confirmDelete(
+  table: 'patients' | 'prenatal_visits' | 'immunizations',
+  id: string,
+  label: string
+) {
+  deleteTarget.value = { table, id, label }
+  deleteDialog.value = true
+}
+
+async function executeDelete() {
+  if (!deleteTarget.value) return
+  const { table, id } = deleteTarget.value
+  deleteDialog.value = false
+  deleteTarget.value = null
+
+  if (table === 'patients') {
+    for (const v of prenatalVisits.value) {
+      await deleteOfflineRecord('prenatal_visits', v.id)
+    }
+    for (const s of immunizations.value) {
+      await deleteOfflineRecord('immunizations', s.id)
+    }
+    await deleteOfflineRecord('patients', id)
+    router.push('/')
+    return
+  }
+
+  await deleteOfflineRecord(table, id)
+  await loadPatientDetails()
 }
 
 async function loadPatientDetails() {
@@ -735,8 +1030,10 @@ async function saveCheckup() {
     return
   }
 
-  if ((v.systolic_bp && (v.systolic_bp < 50 || v.systolic_bp > 260)) ||
-      (v.diastolic_bp && (v.diastolic_bp < 30 || v.diastolic_bp > 160))) {
+  if (
+    (v.systolic_bp && (v.systolic_bp < 50 || v.systolic_bp > 260)) ||
+    (v.diastolic_bp && (v.diastolic_bp < 30 || v.diastolic_bp > 160))
+  ) {
     checkupError.value = 'Blood pressure values look out of clinical range (Systolic 50–260, Diastolic 30–160).'
     return
   }
@@ -747,21 +1044,22 @@ async function saveCheckup() {
   }
 
   await saveOfflineRecord('prenatal_visits', {
-    id: crypto.randomUUID(),
+    id: editingVisitId.value || crypto.randomUUID(),
     patient_id: patient.value.id,
-    visit_date: new Date().toISOString().split('T')[0],
-    age: vitalsForm.value.age,
-    gestational_weeks: vitalsForm.value.gestational_weeks,
-    systolic_bp: vitalsForm.value.systolic_bp,
-    diastolic_bp: vitalsForm.value.diastolic_bp,
-    blood_glucose: vitalsForm.value.blood_glucose,
-    body_temp: vitalsForm.value.body_temp,
-    heart_rate: vitalsForm.value.heart_rate,
+    visit_date: v.visit_date,
+    age: v.age,
+    gestational_weeks: v.gestational_weeks,
+    systolic_bp: v.systolic_bp,
+    diastolic_bp: v.diastolic_bp,
+    blood_glucose: v.blood_glucose,
+    body_temp: v.body_temp,
+    heart_rate: v.heart_rate,
     ai_risk_level: liveRisk.value.level,
-    notes: vitalsForm.value.notes || undefined,
+    notes: v.notes || undefined,
     updated_at: new Date().toISOString()
   })
 
+  editingVisitId.value = null
   checkupDialog.value = false
   await loadPatientDetails()
 }
@@ -770,7 +1068,7 @@ async function saveImmunization() {
   if (!patient.value) return
 
   await saveOfflineRecord('immunizations', {
-    id: crypto.randomUUID(),
+    id: editingShotId.value || crypto.randomUUID(),
     patient_id: patient.value.id,
     vaccine_name: vaccineForm.value.vaccine_name,
     dose_number: vaccineForm.value.dose_number,
@@ -779,6 +1077,7 @@ async function saveImmunization() {
     updated_at: new Date().toISOString()
   })
 
+  editingShotId.value = null
   vaccineDialog.value = false
   await loadPatientDetails()
 }
@@ -841,4 +1140,3 @@ onUnmounted(() => {
   border-left: 5px solid #29b6f6 !important;
 }
 </style>
-
