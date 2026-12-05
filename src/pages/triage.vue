@@ -133,8 +133,9 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { db, type Patient, type PrenatalVisit, type Immunization } from '@/db/dexie'
+import { SYNC_COMPLETE_EVENT } from '@/services/syncService'
 
 const selectedPurok = ref('All Puroks')
 const patients = ref<Patient[]>([])
@@ -209,9 +210,22 @@ function exportCsv() {
   URL.revokeObjectURL(url)
 }
 
-onMounted(async () => {
+async function loadTriageData() {
   patients.value = await db.patients.toArray()
   visits.value = await db.prenatal_visits.toArray()
   shots.value = await db.immunizations.toArray()
+}
+
+const handleSyncComplete = () => {
+  void loadTriageData()
+}
+
+onMounted(async () => {
+  window.addEventListener(SYNC_COMPLETE_EVENT, handleSyncComplete)
+  await loadTriageData()
+})
+
+onUnmounted(() => {
+  window.removeEventListener(SYNC_COMPLETE_EVENT, handleSyncComplete)
 })
 </script>

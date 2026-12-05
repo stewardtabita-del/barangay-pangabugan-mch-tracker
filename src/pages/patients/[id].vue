@@ -129,9 +129,10 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { db, type Patient, type PrenatalVisit, type Immunization } from '@/db/dexie'
+import { SYNC_COMPLETE_EVENT } from '@/services/syncService'
 
 const route = useRoute()
 const patientId = (route.params as { id: string }).id
@@ -146,7 +147,7 @@ function riskColor(level?: 'Low' | 'Mid' | 'High') {
   return 'success'
 }
 
-onMounted(async () => {
+async function loadPatientDetails() {
   patient.value = await db.patients.get(patientId)
   if (!patient.value) return
 
@@ -161,5 +162,18 @@ onMounted(async () => {
       .filter((s) => s.patient_id === patientId)
       .sort((a, b) => b.date_administered.localeCompare(a.date_administered))
   }
+}
+
+const handleSyncComplete = () => {
+  void loadPatientDetails()
+}
+
+onMounted(async () => {
+  window.addEventListener(SYNC_COMPLETE_EVENT, handleSyncComplete)
+  await loadPatientDetails()
+})
+
+onUnmounted(() => {
+  window.removeEventListener(SYNC_COMPLETE_EVENT, handleSyncComplete)
 })
 </script>
