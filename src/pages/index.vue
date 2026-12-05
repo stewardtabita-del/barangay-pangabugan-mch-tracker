@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <v-container class="py-6 px-4" style="max-width: 800px">
     <!-- Collapsible Patient Registration Card -->
     <v-card class="pa-6 mb-6" elevation="2">
