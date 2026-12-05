@@ -14,6 +14,14 @@ export interface SyncResult {
   lastError: string | null
 }
 
+let isSyncing = false
+
+const TABLE_PRIORITY: Record<SyncableTable, number> = {
+  patients: 1,
+  prenatal_visits: 2,
+  immunizations: 2,
+}
+
 /**
  * Saves a record locally to IndexedDB first, then queues it for Supabase sync.
  */
@@ -65,44 +73,73 @@ export async function processSyncQueue(): Promise<SyncResult> {
     return { syncedCount: 0, failedCount: 0, lastError: 'Device is offline.' }
   }
 
+  if (isSyncing) {
+    return { syncedCount: 0, failedCount: 0, lastError: null }
+  }
+
   const pendingItems = await db.sync_queue.orderBy('queue_id').toArray()
   if (pendingItems.length === 0) {
     return { syncedCount: 0, failedCount: 0, lastError: null }
   }
 
+  const { data: sessionData } = await supabase.auth.getSession()
+  if (!sessionData.session) {
+    return {
+      syncedCount: 0,
+      failedCount: pendingItems.length,
+      lastError: 'Session expired. Please sign in again to sync pending records.',
+    }
+  }
+
+  isSyncing = true
   let syncedCount = 0
   let failedCount = 0
   let lastError: string | null = null
 
-  for (const item of pendingItems) {
-    try {
-      if (item.operation === 'UPSERT') {
-        const { error } = await supabase
-          .from(item.table_name)
-          .upsert(item.payload, { onConflict: 'id' })
+  // Ensure parent `patients` records always sync before child visits/immunizations
+  const orderedItems = [...pendingItems].sort((a, b) => {
+    const prioA = TABLE_PRIORITY[a.table_name as SyncableTable] ?? 99
+    const prioB = TABLE_PRIORITY[b.table_name as SyncableTable] ?? 99
+    if (prioA !== prioB) return prioA - prioB
+    return (a.queue_id ?? 0) - (b.queue_id ?? 0)
+  })
 
-        if (error) throw error
-      } else if (item.operation === 'DELETE') {
-        const { error } = await supabase
-          .from(item.table_name)
-          .delete()
-          .eq('id', item.record_id)
+  try {
+    for (const item of orderedItems) {
+      try {
+        if (item.operation === 'UPSERT') {
+          const { error } = await supabase
+            .from(item.table_name)
+            .upsert(item.payload, { onConflict: 'id' })
 
-        if (error) throw error
-      }
+          if (error) throw error
+        } else if (item.operation === 'DELETE') {
+          const { error } = await supabase
+            .from(item.table_name)
+            .delete()
+            .eq('id', item.record_id)
 
-      if (item.operation === 'UPSERT') {
-        await (db[item.table_name] as any).update(item.record_id, { synced: 1 })
+          if (error) throw error
+        }
+
+        if (item.operation === 'UPSERT') {
+          await (db[item.table_name] as any).update(item.record_id, { synced: 1 })
+        }
+        if (item.queue_id !== undefined) {
+          await db.sync_queue.delete(item.queue_id)
+        }
+        syncedCount++
+      } catch (err: any) {
+        failedCount++
+        lastError = err?.message || `Failed to sync ${item.table_name}`
+        if (item.queue_id !== undefined) {
+          await db.sync_queue.update(item.queue_id, { last_error: lastError } as any)
+        }
+        console.error(`Sync failed for ${item.table_name} (${item.record_id}):`, err)
       }
-      if (item.queue_id !== undefined) {
-        await db.sync_queue.delete(item.queue_id)
-      }
-      syncedCount++
-    } catch (err: any) {
-      failedCount++
-      lastError = err?.message || `Failed to sync ${item.table_name}`
-      console.error(`Sync failed for ${item.table_name} (${item.record_id}):`, err)
     }
+  } finally {
+    isSyncing = false
   }
 
   return { syncedCount, failedCount, lastError }

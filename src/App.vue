@@ -26,7 +26,7 @@
           variant="tonal"
           class="ml-2 font-weight-medium title-badge"
         >
-          {{ auth.profile?.role || 'STAFF' }} • Pangabugan
+          {{ auth.profile?.role || 'STAFF' }} &bull; Pangabugan
         </v-chip>
       </v-app-bar-title>
 
@@ -104,6 +104,20 @@
             <span v-if="pendingCount > 0" class="ml-1">({{ pendingCount }})</span>
           </v-btn>
 
+          <!-- Inspect Stuck / Pending Queue Button when items are queued -->
+          <v-btn
+            v-if="pendingCount > 0"
+            size="small"
+            variant="text"
+            color="warning"
+            class="mr-1 text-none action-btn"
+            aria-label="Inspect sync queue"
+            @click="openQueueDialog"
+          >
+            <v-icon size="18">mdi-alert-decagram-outline</v-icon>
+            <span class="action-label ml-1">Queue</span>
+          </v-btn>
+
           <!-- Always-visible Logout Button -->
           <v-btn
             size="small"
@@ -124,11 +138,68 @@
       <router-view />
     </v-main>
 
+    <!-- Pending / Failed Sync Queue Dialog -->
+    <v-dialog v-model="queueDialog" max-width="560">
+      <v-card>
+        <v-card-title class="d-flex align-center justify-space-between text-subtitle-1 font-weight-bold">
+          <span>Pending Sync Queue ({{ queueItems.length }})</span>
+          <v-btn icon="mdi-close" variant="text" size="small" @click="queueDialog = false" />
+        </v-card-title>
+        <v-divider />
+        <v-card-text class="pa-3" style="max-height: 360px; overflow-y: auto;">
+          <div v-if="queueItems.length === 0" class="text-body-2 text-medium-emphasis py-4 text-center">
+            No pending records in queue.
+          </div>
+          <v-list v-else density="compact">
+            <v-list-item
+              v-for="item in queueItems"
+              :key="item.queue_id"
+              class="px-1 py-2 border-b"
+            >
+              <v-list-item-title class="text-body-2 font-weight-bold">
+                {{ item.table_name }} &bull; {{ item.operation }}
+              </v-list-item-title>
+              <v-list-item-subtitle class="text-caption">
+                Record ID: {{ item.record_id }}
+              </v-list-item-subtitle>
+              <div v-if="item.last_error" class="text-caption text-error mt-1">
+                Error: {{ item.last_error }}
+              </div>
+              <template #append>
+                <v-btn
+                  icon="mdi-delete-outline"
+                  size="small"
+                  color="error"
+                  variant="text"
+                  title="Remove item from queue"
+                  @click="discardQueueItem(item.queue_id)"
+                />
+              </template>
+            </v-list-item>
+          </v-list>
+        </v-card-text>
+        <v-divider />
+        <v-card-actions class="justify-end pa-3">
+          <v-btn variant="text" @click="queueDialog = false">Close</v-btn>
+          <v-btn
+            color="primary"
+            variant="flat"
+            prepend-icon="mdi-sync"
+            :disabled="!isOnline || queueItems.length === 0"
+            :loading="isSyncing"
+            @click="retryQueueFromDialog"
+          >
+            Retry Sync Now
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <!-- Sync & Network Status Notification Toast -->
     <v-snackbar
       v-model="snackbar.show"
       :color="snackbar.color"
-      :timeout="4000"
+      :timeout="5000"
       location="bottom right"
     >
       {{ snackbar.text }}
@@ -144,9 +215,13 @@
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { db } from '@/db/dexie'
+import { db, type SyncQueueItem } from '@/db/dexie'
 import { useAuthStore } from '@/stores/auth'
 import { processSyncQueue, pullFromCloud, SYNC_COMPLETE_EVENT } from '@/services/syncService'
+
+interface QueueDisplayItem extends SyncQueueItem {
+  last_error?: string
+}
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -154,6 +229,8 @@ const auth = useAuthStore()
 const isOnline = ref(navigator.onLine)
 const pendingCount = ref(0)
 const isSyncing = ref(false)
+const queueDialog = ref(false)
+const queueItems = ref<QueueDisplayItem[]>([])
 let pollTimer: number | undefined
 
 const snackbar = ref({
@@ -168,6 +245,32 @@ function notify(text: string, color: 'success' | 'error' | 'warning' | 'info' = 
 
 async function refreshPendingCount() {
   pendingCount.value = await db.sync_queue.count()
+  if (queueDialog.value) {
+    queueItems.value = (await db.sync_queue.orderBy('queue_id').toArray()) as QueueDisplayItem[]
+  }
+}
+
+async function openQueueDialog() {
+  queueItems.value = (await db.sync_queue.orderBy('queue_id').toArray()) as QueueDisplayItem[]
+  queueDialog.value = true
+}
+
+async function discardQueueItem(queueId?: number) {
+  if (queueId === undefined) return
+  await db.sync_queue.delete(queueId)
+  await refreshPendingCount()
+  notify('Removed item from local sync queue.', 'info')
+  if (queueItems.value.length === 0) {
+    queueDialog.value = false
+  }
+}
+
+async function retryQueueFromDialog() {
+  await handleManualSync(true)
+  queueItems.value = (await db.sync_queue.orderBy('queue_id').toArray()) as QueueDisplayItem[]
+  if (queueItems.value.length === 0) {
+    queueDialog.value = false
+  }
 }
 
 function updateNetworkStatus() {
