@@ -1,150 +1,700 @@
-<template>
-  <v-container class="pa-4" style="max-width: 760px">
-    <v-btn to="/" variant="text" color="primary" prepend-icon="mdi-arrow-left" class="mb-3 px-1 text-none">
-      Back to Patient Directory
-    </v-btn>
+﻿<template>
+  <v-container class="py-5 px-4" style="max-width: 860px">
+    <!-- Top Navigation Bar -->
+    <div class="d-flex justify-space-between align-center mb-4">
+      <v-btn
+        to="/"
+        variant="text"
+        color="teal-darken-2"
+        prepend-icon="mdi-arrow-left"
+        rounded="pill"
+        class="px-3 text-none font-weight-bold"
+      >
+        Back to Registry
+      </v-btn>
 
-    <v-alert v-if="!patient" type="warning" variant="tonal">
+      <v-btn
+        to="/triage"
+        variant="tonal"
+        color="teal-darken-2"
+        prepend-icon="mdi-chart-box-outline"
+        rounded="pill"
+        size="small"
+        class="text-none font-weight-bold"
+      >
+        Triage &amp; Reports
+      </v-btn>
+    </div>
+
+    <v-alert v-if="!patient" type="warning" variant="tonal" rounded="xl">
       Patient record not found locally.
     </v-alert>
 
     <template v-else>
-      <!-- Patient Header Card -->
-      <v-card class="pa-5 mb-5" elevation="2">
-        <div class="d-flex justify-space-between align-start flex-wrap ga-2">
-          <div>
-            <div class="d-flex align-center ga-2">
-              <v-icon color="primary" size="26">
-                {{ patient.patient_type === 'PREGNANT' ? 'mdi-mother-heart' : 'mdi-baby-face-outline' }}
-              </v-icon>
-              <span class="text-h5 font-weight-bold">{{ patient.full_name }}</span>
-            </div>
-            <div class="text-body-2 text-medium-emphasis mt-2">
-              <v-chip size="x-small" color="primary" variant="flat" class="mr-2 font-weight-bold">
-                {{ patient.patient_type }}
-              </v-chip>
-              Birth Date: {{ patient.birth_date }} • {{ patient.purok }}, Brgy. Pangabugan
-            </div>
-            <div v-if="patient.contact_number" class="text-caption text-medium-emphasis mt-1">
-              <v-icon size="14" class="mr-1">mdi-phone-outline</v-icon>
-              {{ patient.contact_number }}
+      <!-- Patient Hero Profile Card -->
+      <v-card
+        class="mb-6 pa-5 pa-sm-6 text-white"
+        :class="patient.patient_type === 'PREGNANT' ? 'hero-pregnant' : 'hero-infant'"
+        rounded="xl"
+        elevation="2"
+      >
+        <div class="d-flex justify-space-between align-start flex-wrap ga-3">
+          <div class="d-flex align-center ga-4">
+            <v-avatar color="white" size="60" class="elevation-1">
+              <span
+                :class="patient.patient_type === 'PREGNANT' ? 'text-pink-darken-2' : 'text-light-blue-darken-3'"
+                class="text-h5 font-weight-bold"
+              >
+                {{ getInitials(patient.full_name) }}
+              </span>
+            </v-avatar>
+
+            <div>
+              <div class="d-flex align-center flex-wrap ga-2 mb-1">
+                <v-chip
+                  size="x-small"
+                  color="white"
+                  variant="flat"
+                  :class="patient.patient_type === 'PREGNANT' ? 'text-pink-darken-2' : 'text-light-blue-darken-3'"
+                  class="font-weight-bold"
+                >
+                  {{ patient.patient_type === 'PREGNANT' ? 'MATERNAL CHART' : 'INFANT EPI CHART' }}
+                </v-chip>
+                <v-chip
+                  size="x-small"
+                  :color="patient.synced === 1 ? 'green-accent-2' : 'amber-accent-2'"
+                  variant="tonal"
+                  :prepend-icon="patient.synced === 1 ? 'mdi-cloud-check' : 'mdi-cloud-upload'"
+                  class="font-weight-bold"
+                >
+                  {{ patient.synced === 1 ? 'Synced to Cloud' : 'Pending Sync' }}
+                </v-chip>
+              </div>
+
+              <h1 class="text-h5 text-sm-h4 font-weight-bold">
+                {{ patient.full_name }}
+              </h1>
+
+              <div class="text-body-2 opacity-90 mt-1 d-flex flex-wrap align-center ga-3">
+                <span class="d-inline-flex align-center ga-1">
+                  <v-icon size="16">mdi-map-marker</v-icon>
+                  {{ patient.purok }}, Brgy. Pangabugan
+                </span>
+                <span class="d-inline-flex align-center ga-1">
+                  <v-icon size="16">mdi-cake-variant-outline</v-icon>
+                  DOB: {{ patient.birth_date }} ({{ formatAgeLabel(patient.birth_date, patient.patient_type) }})
+                </span>
+                <span v-if="patient.contact_number" class="d-inline-flex align-center ga-1">
+                  <v-icon size="16">mdi-phone-outline</v-icon>
+                  {{ patient.contact_number }}
+                </span>
+              </div>
             </div>
           </div>
 
-          <v-chip :color="patient.synced === 1 ? 'success' : 'warning'" size="small" variant="tonal" class="font-weight-medium">
-            {{ patient.synced === 1 ? 'Synced to Cloud' : 'Pending Sync' }}
-          </v-chip>
+          <!-- Primary Chart Action Button -->
+          <div>
+            <v-btn
+              v-if="patient.patient_type === 'PREGNANT'"
+              color="white"
+              size="large"
+              rounded="pill"
+              class="text-pink-darken-2 font-weight-bold text-none px-5"
+              prepend-icon="mdi-stethoscope"
+              elevation="1"
+              @click="openCheckupDialog"
+            >
+              New Checkup
+            </v-btn>
+            <v-btn
+              v-else
+              color="white"
+              size="large"
+              rounded="pill"
+              class="text-light-blue-darken-3 font-weight-bold text-none px-5"
+              prepend-icon="mdi-needle"
+              elevation="1"
+              @click="openVaccineDialog"
+            >
+              Record Vaccine
+            </v-btn>
+          </div>
         </div>
       </v-card>
 
       <!-- PRENATAL HISTORY (For PREGNANT Patients) -->
       <template v-if="patient.patient_type === 'PREGNANT'">
-        <div class="text-h6 font-weight-bold text-primary mb-3">
-          Prenatal Checkup History ({{ prenatalVisits.length }})
+        <div class="d-flex justify-space-between align-center mb-3 px-1">
+          <div class="d-flex align-center ga-2">
+            <v-icon color="pink-darken-1" size="22">mdi-heart-pulse</v-icon>
+            <h2 class="text-subtitle-1 font-weight-bold text-grey-darken-4 text-uppercase">
+              Prenatal Checkup Timeline ({{ prenatalVisits.length }})
+            </h2>
+          </div>
         </div>
 
-        <v-card v-if="prenatalVisits.length === 0" class="pa-5 text-center text-medium-emphasis" variant="outlined">
-          No prenatal visits recorded yet.
+        <v-card
+          v-if="prenatalVisits.length === 0"
+          class="pa-8 text-center"
+          rounded="xl"
+          variant="outlined"
+        >
+          <v-avatar color="pink-lighten-5" size="56" class="mb-3">
+            <v-icon color="pink-darken-1" size="30">mdi-stethoscope</v-icon>
+          </v-avatar>
+          <div class="text-subtitle-1 font-weight-bold">No prenatal visits recorded yet</div>
+          <p class="text-body-2 text-medium-emphasis mt-1 mb-4">
+            Log this mother's vital signs to generate an AI maternal risk triage assessment.
+          </p>
+          <v-btn
+            color="pink-darken-1"
+            variant="flat"
+            rounded="pill"
+            class="text-none font-weight-bold px-5"
+            prepend-icon="mdi-plus"
+            @click="openCheckupDialog"
+          >
+            Log First Checkup
+          </v-btn>
         </v-card>
 
         <v-card
           v-for="visit in prenatalVisits"
           :key="visit.id"
-          class="pa-4 mb-3"
-          variant="outlined"
+          class="visit-card pa-4 pa-sm-5 mb-4"
+          :class="visitAccentClass(visit.ai_risk_level)"
+          rounded="xl"
+          elevation="1"
         >
-          <div class="d-flex justify-space-between align-center mb-2">
-            <div class="font-weight-bold">
-              Visit Date: {{ visit.visit_date }}
-              <span v-if="visit.gestational_weeks" class="text-caption text-medium-emphasis ml-2">
-                (Week {{ visit.gestational_weeks }})
+          <div class="d-flex justify-space-between align-center flex-wrap ga-2 mb-4">
+            <div class="d-flex align-center ga-2">
+              <v-icon color="grey-darken-2" size="20">mdi-calendar-check-outline</v-icon>
+              <span class="font-weight-bold text-subtitle-1 text-grey-darken-4">
+                {{ visit.visit_date }}
               </span>
+              <v-chip
+                v-if="visit.gestational_weeks"
+                size="x-small"
+                color="pink-darken-1"
+                variant="tonal"
+                class="font-weight-bold"
+              >
+                Week {{ visit.gestational_weeks }} AOG
+              </v-chip>
             </div>
-            <v-chip :color="riskColor(visit.ai_risk_level)" size="small" class="font-weight-bold">
-              {{ visit.ai_risk_level || 'Low' }} Risk
-            </v-chip>
+
+            <div class="d-flex align-center ga-2">
+              <v-chip
+                :color="visit.synced === 1 ? 'success' : 'warning'"
+                size="x-small"
+                variant="tonal"
+              >
+                {{ visit.synced === 1 ? 'Synced' : 'Pending' }}
+              </v-chip>
+              <v-chip
+                :color="riskColor(visit.ai_risk_level)"
+                size="small"
+                variant="flat"
+                :prepend-icon="riskIcon(visit.ai_risk_level)"
+                class="font-weight-bold px-3"
+              >
+                {{ visit.ai_risk_level || 'Low' }} Risk
+              </v-chip>
+            </div>
           </div>
 
-          <v-row dense class="text-body-2">
+          <!-- 4-Tile Clinical Vitals Grid -->
+          <v-row dense>
             <v-col cols="6" sm="3">
-              <strong>BP:</strong> {{ visit.systolic_bp || '-' }}/{{ visit.diastolic_bp || '-' }}
+              <div class="vital-box pa-3 rounded-xl bg-grey-lighten-4">
+                <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
+                  <v-icon size="14" color="error">mdi-water-percent</v-icon>
+                  Blood Pressure
+                </div>
+                <div class="text-subtitle-1 font-weight-bold text-grey-darken-4 mt-1">
+                  {{ visit.systolic_bp || '-' }}/{{ visit.diastolic_bp || '-' }}
+                  <span class="text-caption font-weight-regular text-medium-emphasis">mmHg</span>
+                </div>
+              </div>
             </v-col>
+
             <v-col cols="6" sm="3">
-              <strong>Glucose:</strong> {{ visit.blood_glucose ?? '-' }} mmol/L
+              <div class="vital-box pa-3 rounded-xl bg-grey-lighten-4">
+                <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
+                  <v-icon size="14" color="amber-darken-3">mdi-spoon-sugar</v-icon>
+                  Blood Glucose
+                </div>
+                <div class="text-subtitle-1 font-weight-bold text-grey-darken-4 mt-1">
+                  {{ visit.blood_glucose ?? '-' }}
+                  <span class="text-caption font-weight-regular text-medium-emphasis">mmol/L</span>
+                </div>
+              </div>
             </v-col>
+
             <v-col cols="6" sm="3">
-              <strong>Temp:</strong> {{ visit.body_temp ?? '-' }} °C
+              <div class="vital-box pa-3 rounded-xl bg-grey-lighten-4">
+                <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
+                  <v-icon size="14" color="orange-darken-2">mdi-thermometer</v-icon>
+                  Body Temp
+                </div>
+                <div class="text-subtitle-1 font-weight-bold text-grey-darken-4 mt-1">
+                  {{ visit.body_temp ?? '-' }}
+                  <span class="text-caption font-weight-regular text-medium-emphasis">&deg;C</span>
+                </div>
+              </div>
             </v-col>
+
             <v-col cols="6" sm="3">
-              <strong>HR:</strong> {{ visit.heart_rate ?? '-' }} bpm
+              <div class="vital-box pa-3 rounded-xl bg-grey-lighten-4">
+                <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
+                  <v-icon size="14" color="pink-darken-1">mdi-heart-flash</v-icon>
+                  Heart Rate
+                </div>
+                <div class="text-subtitle-1 font-weight-bold text-grey-darken-4 mt-1">
+                  {{ visit.heart_rate ?? '-' }}
+                  <span class="text-caption font-weight-regular text-medium-emphasis">bpm</span>
+                </div>
+              </div>
             </v-col>
           </v-row>
 
-          <div v-if="visit.notes" class="text-caption text-medium-emphasis mt-2 pt-2 border-t">
-            <strong>Notes:</strong> {{ visit.notes }}
+          <div
+            v-if="visit.notes"
+            class="mt-3 pa-3 rounded-lg bg-amber-lighten-5 text-body-2 text-grey-darken-3 d-flex align-start ga-2"
+          >
+            <v-icon size="18" color="amber-darken-3" class="mt-0">mdi-note-text-outline</v-icon>
+            <div>
+              <strong class="text-caption text-uppercase text-amber-darken-4 d-block">BHW Notes</strong>
+              {{ visit.notes }}
+            </div>
           </div>
         </v-card>
       </template>
 
-      <!-- DOH EPI IMMUNIZATION CHECKLIST (For INFANT Patients) -->
+      <!-- DOH EPI IMMUNIZATION TIMELINE (For INFANT Patients) -->
       <template v-if="patient.patient_type === 'INFANT'">
-        <div class="text-h6 font-weight-bold text-primary mb-3">
-          DOH EPI Immunization Record ({{ immunizations.length }})
+        <div class="d-flex justify-space-between align-center mb-3 px-1">
+          <div class="d-flex align-center ga-2">
+            <v-icon color="light-blue-darken-2" size="22">mdi-shield-check-outline</v-icon>
+            <h2 class="text-subtitle-1 font-weight-bold text-grey-darken-4 text-uppercase">
+              DOH EPI Immunization Record ({{ immunizations.length }})
+            </h2>
+          </div>
         </div>
 
-        <v-card class="mb-4" variant="outlined">
-          <v-table density="comfortable">
-            <thead>
-              <tr>
-                <th>Vaccine</th>
-                <th>Dose</th>
-                <th>Date Given</th>
-                <th>Next Due</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="shot in immunizations" :key="shot.id">
-                <td class="font-weight-medium">{{ shot.vaccine_name }}</td>
-                <td>Dose {{ shot.dose_number }}</td>
-                <td>{{ shot.date_administered }}</td>
-                <td>{{ shot.next_due_date || '—' }}</td>
-                <td>
-                  <v-chip :color="shot.synced === 1 ? 'success' : 'warning'" size="x-small">
-                    {{ shot.synced === 1 ? 'Synced' : 'Pending' }}
+        <v-card
+          v-if="immunizations.length === 0"
+          class="pa-8 text-center"
+          rounded="xl"
+          variant="outlined"
+        >
+          <v-avatar color="light-blue-lighten-5" size="56" class="mb-3">
+            <v-icon color="light-blue-darken-2" size="30">mdi-needle</v-icon>
+          </v-avatar>
+          <div class="text-subtitle-1 font-weight-bold">No immunizations logged yet</div>
+          <p class="text-body-2 text-medium-emphasis mt-1 mb-4">
+            Record administered DOH EPI vaccines and schedule next due dates.
+          </p>
+          <v-btn
+            color="light-blue-darken-2"
+            variant="flat"
+            rounded="pill"
+            class="text-none font-weight-bold px-5"
+            prepend-icon="mdi-plus"
+            @click="openVaccineDialog"
+          >
+            Log First Vaccine
+          </v-btn>
+        </v-card>
+
+        <v-card
+          v-for="shot in immunizations"
+          :key="shot.id"
+          class="visit-card accent-vaccine pa-4 mb-3"
+          rounded="xl"
+          elevation="1"
+        >
+          <div class="d-flex justify-space-between align-center flex-wrap ga-3">
+            <div class="d-flex align-center ga-3">
+              <v-avatar color="light-blue-lighten-5" size="46">
+                <v-icon color="light-blue-darken-2">mdi-needle</v-icon>
+              </v-avatar>
+              <div>
+                <div class="d-flex align-center flex-wrap ga-2">
+                  <span class="font-weight-bold text-subtitle-1 text-grey-darken-4">
+                    {{ shot.vaccine_name }}
+                  </span>
+                  <v-chip size="x-small" color="light-blue-darken-2" variant="flat" class="font-weight-bold">
+                    Dose {{ shot.dose_number }}
                   </v-chip>
-                </td>
-              </tr>
-              <tr v-if="immunizations.length === 0">
-                <td colspan="5" class="text-center text-medium-emphasis py-4">
-                  No immunizations logged yet.
-                </td>
-              </tr>
-            </tbody>
-          </v-table>
+                </div>
+                <div class="text-body-2 text-medium-emphasis mt-1 d-flex flex-wrap ga-3">
+                  <span>
+                    <v-icon size="14" class="mr-1">mdi-calendar-check</v-icon>Given:
+                    <strong>{{ shot.date_administered }}</strong>
+                  </span>
+                  <span v-if="shot.next_due_date">
+                    <v-icon size="14" class="mr-1">mdi-calendar-clock</v-icon>Next Due:
+                    <strong>{{ shot.next_due_date }}</strong>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex align-center ga-2">
+              <v-chip
+                v-if="shot.next_due_date"
+                :color="isOverdue(shot.next_due_date) ? 'error' : 'info'"
+                size="small"
+                variant="tonal"
+                class="font-weight-bold"
+              >
+                {{ isOverdue(shot.next_due_date) ? 'Follow-up Overdue' : 'Scheduled' }}
+              </v-chip>
+              <v-chip
+                :color="shot.synced === 1 ? 'success' : 'warning'"
+                size="small"
+                variant="tonal"
+              >
+                {{ shot.synced === 1 ? 'Synced' : 'Pending' }}
+              </v-chip>
+            </div>
+          </div>
         </v-card>
       </template>
+
+      <!-- Prenatal Checkup Dialog -->
+      <v-dialog v-model="checkupDialog" max-width="580">
+        <v-card rounded="xl" class="overflow-hidden">
+          <div class="bg-pink-darken-1 text-white pa-5">
+            <div class="text-caption text-pink-lighten-4 font-weight-bold text-uppercase">
+              Prenatal Vitals &amp; AI Risk Triage
+            </div>
+            <div class="text-h6 font-weight-bold mt-1">{{ patient.full_name }}</div>
+          </div>
+
+          <v-form class="pa-5 pa-sm-6" @submit.prevent="saveCheckup">
+            <v-row dense>
+              <v-col cols="6">
+                <v-text-field
+                  v-model.number="vitalsForm.gestational_weeks"
+                  label="Gestational Weeks"
+                  type="number"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                />
+              </v-col>
+              <v-col cols="6">
+                <v-text-field
+                  v-model.number="vitalsForm.age"
+                  label="Mother Age (yrs)"
+                  type="number"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                />
+              </v-col>
+              <v-col cols="6">
+                <v-text-field
+                  v-model.number="vitalsForm.systolic_bp"
+                  label="Systolic BP (mmHg)"
+                  placeholder="120"
+                  type="number"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                />
+              </v-col>
+              <v-col cols="6">
+                <v-text-field
+                  v-model.number="vitalsForm.diastolic_bp"
+                  label="Diastolic BP (mmHg)"
+                  placeholder="80"
+                  type="number"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                />
+              </v-col>
+              <v-col cols="4">
+                <v-text-field
+                  v-model.number="vitalsForm.blood_glucose"
+                  label="Glucose (mmol/L)"
+                  placeholder="5.5"
+                  step="0.1"
+                  type="number"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                />
+              </v-col>
+              <v-col cols="4">
+                <v-text-field
+                  v-model.number="vitalsForm.body_temp"
+                  label="Temp (&deg;C)"
+                  placeholder="36.8"
+                  step="0.1"
+                  type="number"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                />
+              </v-col>
+              <v-col cols="4">
+                <v-text-field
+                  v-model.number="vitalsForm.heart_rate"
+                  label="Heart Rate (bpm)"
+                  placeholder="82"
+                  type="number"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                />
+              </v-col>
+            </v-row>
+
+            <v-alert
+              :color="riskColor(liveRisk.level)"
+              :icon="riskIcon(liveRisk.level)"
+              variant="tonal"
+              rounded="lg"
+              class="my-3"
+            >
+              <div class="font-weight-bold text-body-1">
+                AI Risk Classification: {{ liveRisk.level }} Risk
+              </div>
+              <ul class="pl-4 mt-1 text-body-2">
+                <li v-for="(reason, idx) in liveRisk.reasons" :key="idx">
+                  {{ reason }}
+                </li>
+              </ul>
+            </v-alert>
+
+            <v-textarea
+              v-model="vitalsForm.notes"
+              label="BHW Clinical Notes / Referral Remarks"
+              rows="2"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+            />
+
+            <div class="d-flex justify-end ga-2 mt-3">
+              <v-btn variant="text" rounded="pill" size="large" class="text-none" @click="checkupDialog = false">
+                Cancel
+              </v-btn>
+              <v-btn
+                type="submit"
+                color="pink-darken-1"
+                rounded="pill"
+                size="large"
+                class="text-none font-weight-bold px-6"
+              >
+                Save Checkup
+              </v-btn>
+            </div>
+          </v-form>
+        </v-card>
+      </v-dialog>
+
+      <!-- Infant Immunization Dialog -->
+      <v-dialog v-model="vaccineDialog" max-width="520">
+        <v-card rounded="xl" class="overflow-hidden">
+          <div class="bg-light-blue-darken-2 text-white pa-5">
+            <div class="text-caption text-light-blue-lighten-4 font-weight-bold text-uppercase">
+              DOH Expanded Program on Immunization
+            </div>
+            <div class="text-h6 font-weight-bold mt-1">{{ patient.full_name }}</div>
+          </div>
+
+          <v-form class="pa-5 pa-sm-6" @submit.prevent="saveImmunization">
+            <v-select
+              v-model="vaccineForm.vaccine_name"
+              :items="dohVaccines"
+              label="DOH EPI Vaccine"
+              prepend-inner-icon="mdi-needle"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+              required
+            />
+
+            <v-row dense>
+              <v-col cols="4">
+                <v-text-field
+                  v-model.number="vaccineForm.dose_number"
+                  label="Dose #"
+                  type="number"
+                  min="1"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                  required
+                />
+              </v-col>
+              <v-col cols="8">
+                <v-text-field
+                  v-model="vaccineForm.date_administered"
+                  label="Date Administered"
+                  type="date"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                  required
+                />
+              </v-col>
+            </v-row>
+
+            <v-text-field
+              v-model="vaccineForm.next_due_date"
+              label="Next Follow-Up Due Date (Optional)"
+              type="date"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+              class="mt-1"
+            />
+
+            <div class="d-flex justify-end ga-2 mt-4">
+              <v-btn variant="text" rounded="pill" size="large" class="text-none" @click="vaccineDialog = false">
+                Cancel
+              </v-btn>
+              <v-btn
+                type="submit"
+                color="light-blue-darken-2"
+                rounded="pill"
+                size="large"
+                class="text-none font-weight-bold px-6"
+              >
+                Save Immunization
+              </v-btn>
+            </div>
+          </v-form>
+        </v-card>
+      </v-dialog>
     </template>
   </v-container>
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { db, type Patient, type PrenatalVisit, type Immunization } from '@/db/dexie'
-import { SYNC_COMPLETE_EVENT } from '@/services/syncService'
+import { saveOfflineRecord, SYNC_COMPLETE_EVENT } from '@/services/syncService'
+import { assessMaternalRisk } from '@/services/riskAssessmentService'
 
 const route = useRoute()
 const patientId = (route.params as { id: string }).id
+
+const dohVaccines = [
+  'BCG',
+  'Hepatitis B',
+  'Pentavalent (DPT-HepB-Hib)',
+  'OPV (Oral Polio)',
+  'IPV (Inactivated Polio)',
+  'PCV (Pneumococcal)',
+  'MMR (Measles-Mumps-Rubella)'
+]
 
 const patient = ref<Patient | undefined>()
 const prenatalVisits = ref<PrenatalVisit[]>([])
 const immunizations = ref<Immunization[]>([])
 
+// Dialog states
+const checkupDialog = ref(false)
+const vitalsForm = ref({
+  age: undefined as number | undefined,
+  gestational_weeks: undefined as number | undefined,
+  systolic_bp: undefined as number | undefined,
+  diastolic_bp: undefined as number | undefined,
+  blood_glucose: undefined as number | undefined,
+  body_temp: undefined as number | undefined,
+  heart_rate: undefined as number | undefined,
+  notes: ''
+})
+
+const vaccineDialog = ref(false)
+const vaccineForm = ref({
+  vaccine_name: 'BCG',
+  dose_number: 1,
+  date_administered: new Date().toISOString().split('T')[0],
+  next_due_date: ''
+})
+
+const liveRisk = computed(() => assessMaternalRisk(vitalsForm.value))
+
 function riskColor(level?: 'Low' | 'Mid' | 'High') {
   if (level === 'High') return 'error'
   if (level === 'Mid') return 'warning'
   return 'success'
+}
+
+function riskIcon(level?: 'Low' | 'Mid' | 'High') {
+  if (level === 'High') return 'mdi-alert-octagon'
+  if (level === 'Mid') return 'mdi-alert-circle'
+  return 'mdi-check-circle'
+}
+
+function visitAccentClass(level?: 'Low' | 'Mid' | 'High') {
+  if (level === 'High') return 'accent-high'
+  if (level === 'Mid') return 'accent-mid'
+  return 'accent-low'
+}
+
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/)
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+}
+
+function calculateAge(birthDate: string): number | undefined {
+  if (!birthDate) return undefined
+  const diff = Date.now() - new Date(birthDate).getTime()
+  return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25)))
+}
+
+function formatAgeLabel(birthDate: string, type: 'PREGNANT' | 'INFANT') {
+  if (!birthDate) return 'No DOB'
+  const years = calculateAge(birthDate) ?? 0
+  if (type === 'INFANT' && years < 2) {
+    const months = Math.max(
+      0,
+      Math.floor((Date.now() - new Date(birthDate).getTime()) / (1000 * 60 * 60 * 24 * 30.4375))
+    )
+    return months === 1 ? '1 mo old' : `${months} mos old`
+  }
+  return `${years} yrs old`
+}
+
+function isOverdue(dueDate?: string) {
+  if (!dueDate) return false
+  return dueDate < new Date().toISOString().split('T')[0]
+}
+
+function openCheckupDialog() {
+  if (!patient.value) return
+  vitalsForm.value = {
+    age: calculateAge(patient.value.birth_date),
+    gestational_weeks: undefined,
+    systolic_bp: undefined,
+    diastolic_bp: undefined,
+    blood_glucose: undefined,
+    body_temp: undefined,
+    heart_rate: undefined,
+    notes: ''
+  }
+  checkupDialog.value = true
+}
+
+function openVaccineDialog() {
+  vaccineForm.value = {
+    vaccine_name: 'BCG',
+    dose_number: 1,
+    date_administered: new Date().toISOString().split('T')[0],
+    next_due_date: ''
+  }
+  vaccineDialog.value = true
 }
 
 async function loadPatientDetails() {
@@ -164,6 +714,46 @@ async function loadPatientDetails() {
   }
 }
 
+async function saveCheckup() {
+  if (!patient.value) return
+
+  await saveOfflineRecord('prenatal_visits', {
+    id: crypto.randomUUID(),
+    patient_id: patient.value.id,
+    visit_date: new Date().toISOString().split('T')[0],
+    age: vitalsForm.value.age,
+    gestational_weeks: vitalsForm.value.gestational_weeks,
+    systolic_bp: vitalsForm.value.systolic_bp,
+    diastolic_bp: vitalsForm.value.diastolic_bp,
+    blood_glucose: vitalsForm.value.blood_glucose,
+    body_temp: vitalsForm.value.body_temp,
+    heart_rate: vitalsForm.value.heart_rate,
+    ai_risk_level: liveRisk.value.level,
+    notes: vitalsForm.value.notes || undefined,
+    updated_at: new Date().toISOString()
+  })
+
+  checkupDialog.value = false
+  await loadPatientDetails()
+}
+
+async function saveImmunization() {
+  if (!patient.value) return
+
+  await saveOfflineRecord('immunizations', {
+    id: crypto.randomUUID(),
+    patient_id: patient.value.id,
+    vaccine_name: vaccineForm.value.vaccine_name,
+    dose_number: vaccineForm.value.dose_number,
+    date_administered: vaccineForm.value.date_administered,
+    next_due_date: vaccineForm.value.next_due_date || undefined,
+    updated_at: new Date().toISOString()
+  })
+
+  vaccineDialog.value = false
+  await loadPatientDetails()
+}
+
 const handleSyncComplete = () => {
   void loadPatientDetails()
 }
@@ -177,3 +767,33 @@ onUnmounted(() => {
   window.removeEventListener(SYNC_COMPLETE_EVENT, handleSyncComplete)
 })
 </script>
+
+<style scoped>
+.hero-pregnant {
+  background: linear-gradient(135deg, #880e4f 0%, #c2185b 55%, #e91e63 100%);
+}
+
+.hero-infant {
+  background: linear-gradient(135deg, #01579b 0%, #0277bd 55%, #039be5 100%);
+}
+
+.visit-card {
+  background: #ffffff;
+}
+
+.accent-high {
+  border-left: 5px solid #d32f2f;
+}
+
+.accent-mid {
+  border-left: 5px solid #ed6c02;
+}
+
+.accent-low {
+  border-left: 5px solid #2e7d32;
+}
+
+.accent-vaccine {
+  border-left: 5px solid #0288d1;
+}
+</style>
