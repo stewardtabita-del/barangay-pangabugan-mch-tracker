@@ -1,202 +1,323 @@
 ﻿<template>
-  <v-container class="pa-4" style="max-width: 960px">
-    <div class="d-flex flex-wrap justify-space-between align-center mb-4 ga-2">
-      <div>
-        <h2 class="text-h5 font-weight-bold">Barangay Pangabugan Triage & Monthly Report</h2>
-        <div class="text-caption text-medium-emphasis">
-          Barangay Health Station Maternal & Child Risk Monitoring
+  <v-container class="py-5 px-4" style="max-width: 960px">
+    <!-- Hero Triage & Reporting Header -->
+    <v-card class="triage-hero mb-5 pa-5 pa-sm-6 text-white" rounded="xl" elevation="2">
+      <div class="d-flex flex-wrap justify-space-between align-center ga-3">
+        <div>
+          <div class="d-flex align-center ga-2 mb-1">
+            <v-chip size="x-small" color="white" variant="flat" class="text-teal-darken-3 font-weight-bold">
+              RHU &amp; BHS SURVEILLANCE
+            </v-chip>
+            <span class="text-caption text-teal-lighten-4">Barangay Pangabugan</span>
+          </div>
+          <h1 class="text-h5 text-sm-h4 font-weight-bold tracking-tight">
+            Triage &amp; Monthly Accomplishment
+          </h1>
+          <p class="text-body-2 text-teal-lighten-4 mt-1 mb-0">
+            High-risk maternal referrals, due EPI follow-ups, and DOH monthly CSV reporting.
+          </p>
+        </div>
+
+        <div class="d-flex flex-wrap ga-2">
+          <v-btn
+            color="white"
+            size="large"
+            rounded="pill"
+            class="text-teal-darken-3 font-weight-bold text-none px-5"
+            prepend-icon="mdi-file-chart-outline"
+            elevation="1"
+            @click="exportMonthlyReportCsv"
+          >
+            Monthly Report CSV
+          </v-btn>
+          <v-btn
+            color="white"
+            variant="outlined"
+            size="large"
+            rounded="pill"
+            class="font-weight-bold text-none px-4"
+            prepend-icon="mdi-download"
+            @click="exportRosterCsv"
+          >
+            Roster CSV
+          </v-btn>
         </div>
       </div>
 
-      <div class="d-flex flex-wrap ga-2 align-center">
-        <v-text-field
-          v-model="selectedMonth"
-          type="month"
-          label="Report Month"
-          density="compact"
-          variant="outlined"
-          hide-details
-          style="min-width: 165px"
-        />
-        <v-select
-          v-model="selectedPurok"
-          :items="purokOptions"
-          density="compact"
-          variant="outlined"
-          hide-details
-          style="min-width: 160px"
-        />
-        <v-btn color="primary" variant="flat" prepend-icon="mdi-file-chart-outline" @click="exportMonthlyReportCsv">
-          Monthly Report CSV
-        </v-btn>
-        <v-btn color="primary" variant="tonal" prepend-icon="mdi-download" @click="exportRosterCsv">
-          Roster CSV
-        </v-btn>
-      </div>
-    </div>
+      <!-- Caseload Metric Strip -->
+      <v-row dense class="mt-4 pt-3 border-t-subtle">
+        <v-col cols="6" sm="3">
+          <div class="stat-pill pa-2 px-3 rounded-lg">
+            <div class="text-h6 font-weight-bold">{{ filteredPatients.length }}</div>
+            <div class="text-caption text-teal-lighten-4">Active Caseload</div>
+          </div>
+        </v-col>
+        <v-col cols="6" sm="3">
+          <div class="stat-pill pa-2 px-3 rounded-lg">
+            <div class="text-h6 font-weight-bold text-red-accent-1">{{ highRiskCases.length }}</div>
+            <div class="text-caption text-teal-lighten-4">High-Risk Mothers</div>
+          </div>
+        </v-col>
+        <v-col cols="6" sm="3">
+          <div class="stat-pill pa-2 px-3 rounded-lg">
+            <div class="text-h6 font-weight-bold text-amber-accent-2">{{ midRiskCount }}</div>
+            <div class="text-caption text-teal-lighten-4">Mid-Risk Mothers</div>
+          </div>
+        </v-col>
+        <v-col cols="6" sm="3">
+          <div class="stat-pill pa-2 px-3 rounded-lg">
+            <div class="text-h6 font-weight-bold text-light-blue-accent-1">{{ dueVaccines.length }}</div>
+            <div class="text-caption text-teal-lighten-4">Scheduled Vaccines</div>
+          </div>
+        </v-col>
+      </v-row>
+    </v-card>
 
-    <!-- Active Caseload Metric Cards -->
-    <v-row dense class="mb-4">
-      <v-col cols="6" sm="3">
-        <v-card class="pa-3 text-center" variant="outlined">
-          <div class="text-h5 font-weight-bold">{{ filteredPatients.length }}</div>
-          <div class="text-caption text-medium-emphasis">Active Patients</div>
-        </v-card>
-      </v-col>
-      <v-col cols="6" sm="3">
-        <v-card class="pa-3 text-center border-error" variant="outlined">
-          <div class="text-h5 font-weight-bold text-error">{{ highRiskCases.length }}</div>
-          <div class="text-caption text-medium-emphasis">High-Risk Pregnancies</div>
-        </v-card>
-      </v-col>
-      <v-col cols="6" sm="3">
-        <v-card class="pa-3 text-center" variant="outlined">
-          <div class="text-h5 font-weight-bold text-warning">{{ midRiskCount }}</div>
-          <div class="text-caption text-medium-emphasis">Mid-Risk Pregnancies</div>
-        </v-card>
-      </v-col>
-      <v-col cols="6" sm="3">
-        <v-card class="pa-3 text-center" variant="outlined">
-          <div class="text-h5 font-weight-bold text-teal">{{ dueVaccines.length }}</div>
-          <div class="text-caption text-medium-emphasis">Scheduled Vaccines</div>
-        </v-card>
-      </v-col>
-    </v-row>
+    <!-- Filter Controls Bar -->
+    <v-card class="pa-4 mb-5" rounded="xl" variant="flat" color="white" elevation="1">
+      <v-row dense align="center">
+        <v-col cols="12" sm="6">
+          <v-text-field
+            v-model="selectedMonth"
+            type="month"
+            label="Report Month"
+            prepend-inner-icon="mdi-calendar-month-outline"
+            density="comfortable"
+            variant="outlined"
+            rounded="lg"
+            hide-details
+          />
+        </v-col>
+        <v-col cols="12" sm="6">
+          <v-select
+            v-model="selectedPurok"
+            :items="purokOptions"
+            label="Purok Coverage"
+            prepend-inner-icon="mdi-map-marker-radius-outline"
+            density="comfortable"
+            variant="outlined"
+            rounded="lg"
+            hide-details
+          />
+        </v-col>
+      </v-row>
+    </v-card>
 
     <!-- Monthly MCH Accomplishment Summary Card -->
-    <v-card class="pa-4 mb-6" variant="outlined">
-      <div class="d-flex flex-wrap justify-space-between align-center mb-3 ga-2">
-        <div>
-          <div class="text-subtitle-1 font-weight-bold text-primary">
-            Monthly MCH Accomplishment Summary ({{ selectedMonth }})
-          </div>
-          <div class="text-caption text-medium-emphasis">
-            Filter: {{ selectedPurok }} &bull; Barangay Pangabugan
+    <v-card class="pa-5 mb-6" rounded="xl" variant="flat" color="white" elevation="1">
+      <div class="d-flex flex-wrap justify-space-between align-center mb-4 ga-2">
+        <div class="d-flex align-center ga-3">
+          <v-avatar color="teal-lighten-5" size="42">
+            <v-icon color="teal-darken-2">mdi-chart-box-outline</v-icon>
+          </v-avatar>
+          <div>
+            <div class="text-subtitle-1 font-weight-bold text-grey-darken-4">
+              Monthly Accomplishment Summary ({{ selectedMonth }})
+            </div>
+            <div class="text-caption text-medium-emphasis">
+              Scope: {{ selectedPurok }} &bull; Barangay Pangabugan
+            </div>
           </div>
         </div>
+
+        <v-chip size="small" color="teal-darken-2" variant="tonal" class="font-weight-bold">
+          {{ monthlyUniquePatientsSeen }} Unique Patients Seen
+        </v-chip>
       </div>
 
-      <v-row dense class="mb-3">
+      <v-row dense class="mb-4">
         <v-col cols="6" sm="3">
-          <div class="pa-2 rounded bg-grey-lighten-4 text-center">
-            <div class="text-h6 font-weight-bold">{{ monthlyVisits.length }}</div>
-            <div class="text-caption">Prenatal Visits</div>
+          <div class="pa-3 rounded-xl bg-teal-lighten-5 text-center">
+            <v-icon color="teal-darken-2" size="22" class="mb-1">mdi-stethoscope</v-icon>
+            <div class="text-h5 font-weight-bold text-teal-darken-3">{{ monthlyVisits.length }}</div>
+            <div class="text-caption font-weight-medium text-teal-darken-2">Prenatal Visits</div>
           </div>
         </v-col>
         <v-col cols="6" sm="3">
-          <div class="pa-2 rounded bg-red-lighten-5 text-center">
-            <div class="text-h6 font-weight-bold text-error">{{ monthlyHighRiskVisits }}</div>
-            <div class="text-caption">High-Risk Visits</div>
+          <div class="pa-3 rounded-xl bg-red-lighten-5 text-center">
+            <v-icon color="red-darken-2" size="22" class="mb-1">mdi-alert-octagon-outline</v-icon>
+            <div class="text-h5 font-weight-bold text-red-darken-3">{{ monthlyHighRiskVisits }}</div>
+            <div class="text-caption font-weight-medium text-red-darken-2">High-Risk Visits</div>
           </div>
         </v-col>
         <v-col cols="6" sm="3">
-          <div class="pa-2 rounded bg-blue-lighten-5 text-center">
-            <div class="text-h6 font-weight-bold text-primary">{{ monthlyShots.length }}</div>
-            <div class="text-caption">Vaccines Given</div>
+          <div class="pa-3 rounded-xl bg-light-blue-lighten-5 text-center">
+            <v-icon color="light-blue-darken-3" size="22" class="mb-1">mdi-needle</v-icon>
+            <div class="text-h5 font-weight-bold text-light-blue-darken-3">{{ monthlyShots.length }}</div>
+            <div class="text-caption font-weight-medium text-light-blue-darken-3">Vaccines Given</div>
           </div>
         </v-col>
         <v-col cols="6" sm="3">
-          <div class="pa-2 rounded bg-teal-lighten-5 text-center">
-            <div class="text-h6 font-weight-bold text-teal">{{ monthlyUniquePatientsSeen }}</div>
-            <div class="text-caption">Unique Patients Seen</div>
+          <div class="pa-3 rounded-xl bg-purple-lighten-5 text-center">
+            <v-icon color="purple-darken-2" size="22" class="mb-1">mdi-account-group-outline</v-icon>
+            <div class="text-h5 font-weight-bold text-purple-darken-3">{{ monthlyUniquePatientsSeen }}</div>
+            <div class="text-caption font-weight-medium text-purple-darken-2">Patients Reached</div>
           </div>
         </v-col>
       </v-row>
 
-      <div v-if="monthlyVaccineBreakdown.length > 0" class="d-flex flex-wrap ga-2 align-center">
-        <span class="text-caption font-weight-bold text-medium-emphasis">Doses by Vaccine:</span>
-        <v-chip
-          v-for="item in monthlyVaccineBreakdown"
-          :key="item.name"
-          size="x-small"
-          color="primary"
-          variant="tonal"
-        >
-          {{ item.name }}: {{ item.count }}
-        </v-chip>
-      </div>
-      <div v-else class="text-caption text-medium-emphasis">
-        No immunizations logged for {{ selectedMonth }} in {{ selectedPurok }}.
+      <div class="pt-3 border-t">
+        <div v-if="monthlyVaccineBreakdown.length > 0" class="d-flex flex-wrap ga-2 align-center">
+          <span class="text-caption font-weight-bold text-medium-emphasis text-uppercase mr-1">
+            EPI Doses Breakdown:
+          </span>
+          <v-chip
+            v-for="item in monthlyVaccineBreakdown"
+            :key="item.name"
+            size="small"
+            color="light-blue-darken-2"
+            variant="tonal"
+            prepend-icon="mdi-shield-check-outline"
+            class="font-weight-bold"
+          >
+            {{ item.name }}: {{ item.count }}
+          </v-chip>
+        </div>
+        <div v-else class="text-caption text-medium-emphasis d-flex align-center ga-1">
+          <v-icon size="16">mdi-information-outline</v-icon>
+          No immunizations logged for {{ selectedMonth }} in {{ selectedPurok }}.
+        </div>
       </div>
     </v-card>
 
-    <!-- High-Risk Referral Priority List -->
-    <h3 class="text-h6 font-weight-bold mb-2 text-error">
-      Priority Maternal Referrals (High Risk)
-    </h3>
-    <v-card class="mb-6" variant="outlined">
-      <v-table density="comfortable">
-        <thead>
-          <tr>
-            <th>Patient Name</th>
-            <th>Purok / Barangay</th>
-            <th>Latest BP / Vitals</th>
-            <th>Visit Date</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in highRiskCases" :key="item.patient.id">
-            <td class="font-weight-bold">{{ item.patient.full_name }}</td>
-            <td>{{ item.patient.purok }}, Brgy. {{ item.patient.barangay }}</td>
-            <td>
-              BP: {{ item.visit.systolic_bp || '-' }}/{{ item.visit.diastolic_bp || '-' }}
-              &bull; Temp: {{ item.visit.body_temp ?? '-' }}°C
-            </td>
-            <td>{{ item.visit.visit_date }}</td>
-            <td>
-              <v-btn :to="`/patients/${item.patient.id}`" size="x-small" color="error" variant="tonal">
-                Inspect
-              </v-btn>
-            </td>
-          </tr>
-          <tr v-if="highRiskCases.length === 0">
-            <td colspan="5" class="text-center text-medium-emphasis py-4">
-              No high-risk pregnancies flagged in this filter.
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
+    <!-- Priority Maternal Referrals Section -->
+    <div class="d-flex justify-space-between align-center mb-3 px-1">
+      <div class="d-flex align-center ga-2">
+        <v-icon color="error" size="22">mdi-alert-decagram</v-icon>
+        <h2 class="text-subtitle-1 font-weight-bold text-error text-uppercase">
+          Priority Maternal Referrals ({{ highRiskCases.length }})
+        </h2>
+      </div>
+    </div>
+
+    <div v-if="highRiskCases.length > 0" class="mb-6">
+      <v-card
+        v-for="item in highRiskCases"
+        :key="item.patient.id"
+        class="referral-card accent-high-risk pa-4 mb-3"
+        rounded="xl"
+        elevation="1"
+      >
+        <div class="d-flex justify-space-between align-center flex-wrap ga-3">
+          <div class="d-flex align-center ga-3">
+            <v-avatar color="red-lighten-5" size="46">
+              <v-icon color="error">mdi-heart-pulse</v-icon>
+            </v-avatar>
+            <div>
+              <div class="d-flex align-center flex-wrap ga-2">
+                <span class="font-weight-bold text-subtitle-1 text-grey-darken-4">
+                  {{ item.patient.full_name }}
+                </span>
+                <v-chip size="x-small" color="error" variant="flat" class="font-weight-bold">
+                  HIGH RISK
+                </v-chip>
+              </div>
+              <div class="text-body-2 text-medium-emphasis mt-1 d-flex flex-wrap ga-3">
+                <span>
+                  <v-icon size="14" class="mr-1">mdi-map-marker</v-icon>{{ item.patient.purok }}, Pangabugan
+                </span>
+                <span>
+                  <v-icon size="14" class="mr-1">mdi-water-percent</v-icon>BP:
+                  <strong>{{ item.visit.systolic_bp || '-' }}/{{ item.visit.diastolic_bp || '-' }}</strong>
+                </span>
+                <span>
+                  <v-icon size="14" class="mr-1">mdi-thermometer</v-icon>Temp:
+                  <strong>{{ item.visit.body_temp ?? '-' }}°C</strong>
+                </span>
+                <span>
+                  <v-icon size="14" class="mr-1">mdi-calendar</v-icon>{{ item.visit.visit_date }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <v-btn
+            :to="`/patients/${item.patient.id}`"
+            color="error"
+            variant="flat"
+            rounded="pill"
+            class="text-none font-weight-bold px-5"
+            prepend-icon="mdi-clipboard-pulse-outline"
+          >
+            Inspect Chart
+          </v-btn>
+        </div>
+      </v-card>
+    </div>
+
+    <v-card v-else class="pa-6 text-center mb-6" rounded="xl" variant="outlined">
+      <v-icon color="success" size="32" class="mb-1">mdi-check-decagram-outline</v-icon>
+      <div class="text-subtitle-2 font-weight-bold">No high-risk pregnancies flagged</div>
+      <div class="text-caption text-medium-emphasis">All screened mothers in this filter are Low or Mid risk.</div>
     </v-card>
 
-    <!-- Upcoming / Due Infant Immunizations -->
-    <h3 class="text-h6 font-weight-bold mb-2">
-      Infant Immunization Follow-Ups
-    </h3>
-    <v-card variant="outlined">
-      <v-table density="comfortable">
-        <thead>
-          <tr>
-            <th>Infant Name</th>
-            <th>Purok</th>
-            <th>Last Vaccine</th>
-            <th>Next Due Date</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in dueVaccines" :key="item.shot.id">
-            <td class="font-weight-bold">{{ item.patient.full_name }}</td>
-            <td>{{ item.patient.purok }}</td>
-            <td>{{ item.shot.vaccine_name }} (Dose {{ item.shot.dose_number }})</td>
-            <td>
-              <v-chip :color="isOverdue(item.shot.next_due_date) ? 'error' : 'info'" size="x-small">
-                {{ item.shot.next_due_date }}
-              </v-chip>
-            </td>
-            <td>
-              <v-btn :to="`/patients/${item.patient.id}`" size="x-small" variant="tonal">
-                Record
-              </v-btn>
-            </td>
-          </tr>
-          <tr v-if="dueVaccines.length === 0">
-            <td colspan="5" class="text-center text-medium-emphasis py-4">
-              No scheduled follow-up due dates logged yet.
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
+    <!-- Infant Immunization Follow-Ups Section -->
+    <div class="d-flex justify-space-between align-center mb-3 px-1">
+      <div class="d-flex align-center ga-2">
+        <v-icon color="light-blue-darken-2" size="22">mdi-needle</v-icon>
+        <h2 class="text-subtitle-1 font-weight-bold text-grey-darken-3 text-uppercase">
+          Infant Immunization Follow-Ups ({{ dueVaccines.length }})
+        </h2>
+      </div>
+    </div>
+
+    <div v-if="dueVaccines.length > 0">
+      <v-card
+        v-for="item in dueVaccines"
+        :key="item.shot.id"
+        class="referral-card accent-vaccine pa-4 mb-3"
+        rounded="xl"
+        elevation="1"
+      >
+        <div class="d-flex justify-space-between align-center flex-wrap ga-3">
+          <div class="d-flex align-center ga-3">
+            <v-avatar color="light-blue-lighten-5" size="46">
+              <v-icon color="light-blue-darken-2">mdi-baby-face-outline</v-icon>
+            </v-avatar>
+            <div>
+              <div class="d-flex align-center flex-wrap ga-2">
+                <span class="font-weight-bold text-subtitle-1 text-grey-darken-4">
+                  {{ item.patient.full_name }}
+                </span>
+                <v-chip
+                  :color="isOverdue(item.shot.next_due_date) ? 'error' : 'info'"
+                  size="x-small"
+                  variant="flat"
+                  class="font-weight-bold"
+                >
+                  {{ isOverdue(item.shot.next_due_date) ? 'OVERDUE' : 'DUE' }}: {{ item.shot.next_due_date }}
+                </v-chip>
+              </div>
+              <div class="text-body-2 text-medium-emphasis mt-1 d-flex flex-wrap ga-3">
+                <span>
+                  <v-icon size="14" class="mr-1">mdi-map-marker</v-icon>{{ item.patient.purok }}
+                </span>
+                <span>
+                  <v-icon size="14" class="mr-1">mdi-shield-check-outline</v-icon>Last:
+                  <strong>{{ item.shot.vaccine_name }} (Dose {{ item.shot.dose_number }})</strong>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <v-btn
+            :to="`/patients/${item.patient.id}`"
+            color="light-blue-darken-2"
+            variant="flat"
+            rounded="pill"
+            class="text-none font-weight-bold px-5"
+            prepend-icon="mdi-needle"
+          >
+            Record Dose
+          </v-btn>
+        </div>
+      </v-card>
+    </div>
+
+    <v-card v-else class="pa-6 text-center" rounded="xl" variant="outlined">
+      <v-icon color="light-blue-darken-2" size="32" class="mb-1">mdi-calendar-check-outline</v-icon>
+      <div class="text-subtitle-2 font-weight-bold">No pending vaccine schedules</div>
+      <div class="text-caption text-medium-emphasis">Next due dates appear here when logged during immunization.</div>
     </v-card>
   </v-container>
 </template>
@@ -382,3 +503,36 @@ onUnmounted(() => {
   window.removeEventListener(SYNC_COMPLETE_EVENT, handleSyncComplete)
 })
 </script>
+
+<style scoped>
+.triage-hero {
+  background: linear-gradient(135deg, #004d40 0%, #00695c 55%, #00897b 100%);
+}
+
+.border-t-subtle {
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.stat-pill {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(4px);
+}
+
+.referral-card {
+  background: #ffffff;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.referral-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07) !important;
+}
+
+.accent-high-risk {
+  border-left: 5px solid #d32f2f;
+}
+
+.accent-vaccine {
+  border-left: 5px solid #0288d1;
+}
+</style>
