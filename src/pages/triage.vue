@@ -14,7 +14,7 @@
             Triage &amp; Monthly Accomplishment
           </h1>
           <p class="text-body-2 text-teal-lighten-4 mt-1 mb-0">
-            High-risk maternal referrals, due EPI follow-ups, and DOH monthly CSV reporting.
+            High-risk maternal referrals, due follow-ups, and DOH monthly CSV reporting.
           </p>
         </div>
 
@@ -60,14 +60,14 @@
         </v-col>
         <v-col cols="6" sm="3">
           <div class="stat-pill pa-3 rounded-lg">
-            <div class="text-h6 font-weight-bold text-amber-accent-2">{{ midRiskCount }}</div>
-            <div class="text-caption text-teal-lighten-4">Mid-Risk Mothers</div>
+            <div class="text-h6 font-weight-bold text-amber-accent-2">{{ scheduledMaternalFollowUps.length }}</div>
+            <div class="text-caption text-teal-lighten-4">Prenatal Due</div>
           </div>
         </v-col>
         <v-col cols="6" sm="3">
           <div class="stat-pill pa-3 rounded-lg">
             <div class="text-h6 font-weight-bold text-light-blue-accent-1">{{ dueVaccines.length }}</div>
-            <div class="text-caption text-teal-lighten-4">Scheduled Vaccines</div>
+            <div class="text-caption text-teal-lighten-4">Vaccines Due</div>
           </div>
         </v-col>
       </v-row>
@@ -251,6 +251,75 @@
       <div class="text-body-2 text-teal-lighten-3">All screened mothers in this filter are Low or Mid risk.</div>
     </v-card>
 
+    <!-- Scheduled Maternal Follow-Ups Section -->
+    <div class="d-flex justify-space-between align-center mb-3 px-1">
+      <div class="d-flex align-center ga-2">
+        <v-icon color="amber-accent-2" size="22">mdi-calendar-clock</v-icon>
+        <h2 class="text-subtitle-1 font-weight-bold text-amber-accent-2 text-uppercase">
+          Scheduled Maternal Follow-Ups ({{ scheduledMaternalFollowUps.length }})
+        </h2>
+      </div>
+    </div>
+
+    <div v-if="scheduledMaternalFollowUps.length > 0" class="mb-6">
+      <v-card
+        v-for="item in scheduledMaternalFollowUps"
+        :key="item.visit.id"
+        class="referral-card accent-appt pa-4 mb-3"
+        rounded="xl"
+        elevation="1"
+      >
+        <div class="d-flex justify-space-between align-center flex-wrap ga-3">
+          <div class="d-flex align-center ga-3">
+            <v-avatar color="amber-darken-3" size="46">
+              <v-icon color="amber-accent-1">mdi-human-pregnant</v-icon>
+            </v-avatar>
+            <div>
+              <div class="d-flex align-center flex-wrap ga-2">
+                <span class="font-weight-bold text-h6 text-white">
+                  {{ item.patient.full_name }}
+                </span>
+                <v-chip
+                  :color="isOverdue(item.dueDate) ? 'error' : 'amber-accent-2'"
+                  size="small"
+                  variant="flat"
+                  class="font-weight-bold"
+                >
+                  {{ isOverdue(item.dueDate) ? 'OVERDUE' : 'DUE' }}: {{ item.dueDate }}
+                </v-chip>
+              </div>
+              <div class="text-body-2 text-teal-lighten-4 mt-1 d-flex flex-wrap ga-3">
+                <span>
+                  <v-icon size="15" color="amber-accent-2" class="mr-1">mdi-map-marker</v-icon>{{ item.patient.purok }}
+                </span>
+                <span>
+                  <v-icon size="15" color="amber-accent-2" class="mr-1">mdi-calendar-check</v-icon>Last Checkup:
+                  <strong class="text-white">{{ item.visit.visit_date }}</strong>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <v-btn
+            :to="`/patients/${item.patient.id}?completeAppt=1`"
+            color="success"
+            variant="flat"
+            rounded="pill"
+            class="font-weight-bold text-none px-5"
+            prepend-icon="mdi-check-circle-outline"
+          >
+            Mark Done
+          </v-btn>
+        </div>
+      </v-card>
+    </div>
+
+    <v-card v-else class="triage-surface pa-6 text-center mb-6" rounded="xl" variant="outlined">
+      <v-icon color="amber-accent-2" size="32" class="mb-1">mdi-calendar-check-outline</v-icon>
+      <div class="text-subtitle-1 font-weight-bold text-white">No pending prenatal follow-ups</div>
+      <div class="text-body-2 text-teal-lighten-3">Set a next follow-up date during any prenatal checkup to track it here.</div>
+    </v-card>
+
     <!-- Infant Immunization Follow-Ups Section -->
     <div class="d-flex justify-space-between align-center mb-3 px-1">
       <div class="d-flex align-center ga-2">
@@ -301,14 +370,14 @@
           </div>
 
           <v-btn
-            :to="`/patients/${item.patient.id}`"
-            color="light-blue-accent-2"
+            :to="`/patients/${item.patient.id}?completeAppt=1`"
+            color="success"
             variant="flat"
             rounded="pill"
-            class="text-light-blue-darken-4 font-weight-bold text-none px-5"
-            prepend-icon="mdi-needle"
+            class="font-weight-bold text-none px-5"
+            prepend-icon="mdi-check-circle-outline"
           >
-            Record Dose
+            Mark Done
           </v-btn>
         </div>
       </v-card>
@@ -364,10 +433,21 @@ const highRiskCases = computed(() => {
     .map((p) => ({ patient: p, visit: latestVisitByPatient.value[p.id] }))
 })
 
-const midRiskCount = computed(() => {
-  return filteredPatients.value.filter(
-    (p) => p.patient_type === 'PREGNANT' && latestVisitByPatient.value[p.id]?.ai_risk_level === 'Mid'
-  ).length
+function extractApptDate(notes?: string): string {
+  if (!notes) return ''
+  const match = notes.match(/\[NEXT_APPT:\s*(\d{4}-\d{2}-\d{2})\]/)
+  return match ? match[1] : ''
+}
+
+const scheduledMaternalFollowUps = computed(() => {
+  return visits.value
+    .filter((v) => extractApptDate(v.notes) && filteredPatientMap.value.has(v.patient_id))
+    .map((v) => ({
+      patient: filteredPatientMap.value.get(v.patient_id)!,
+      visit: v,
+      dueDate: extractApptDate(v.notes)
+    }))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 })
 
 const dueVaccines = computed(() => {
@@ -556,6 +636,10 @@ onUnmounted(() => {
 
 .accent-high-risk {
   border-left: 5px solid #ef5350 !important;
+}
+
+.accent-appt {
+  border-left: 5px solid #ffd54f !important;
 }
 
 .accent-vaccine {

@@ -102,7 +102,7 @@
               class="text-pink-darken-2 font-weight-bold text-none px-5"
               prepend-icon="mdi-stethoscope"
               elevation="1"
-              @click="openNewCheckupDialog"
+              @click="openNewCheckupDialog()"
             >
               New Checkup
             </v-btn>
@@ -114,7 +114,7 @@
               class="text-light-blue-darken-3 font-weight-bold text-none px-5"
               prepend-icon="mdi-needle"
               elevation="1"
-              @click="openNewVaccineDialog"
+              @click="openNewVaccineDialog()"
             >
               Record Vaccine
             </v-btn>
@@ -138,6 +138,123 @@
           </div>
         </div>
       </v-card>
+
+      <!-- UPCOMING SCHEDULED APPOINTMENT BANNER (Maternal) -->
+      <v-card
+        v-if="patient.patient_type === 'PREGNANT' && activePrenatalAppointment"
+        class="appointment-banner pa-4 mb-6"
+        rounded="xl"
+        elevation="2"
+      >
+        <div class="d-flex justify-space-between align-center flex-wrap ga-3">
+          <div class="d-flex align-center ga-3">
+            <v-avatar color="amber-darken-3" size="46">
+              <v-icon color="amber-accent-1">mdi-calendar-clock</v-icon>
+            </v-avatar>
+            <div>
+              <div class="d-flex align-center ga-2 flex-wrap">
+                <span class="text-caption font-weight-bold text-amber-accent-2 text-uppercase">
+                  Scheduled Prenatal Follow-Up
+                </span>
+                <v-chip
+                  size="x-small"
+                  :color="isOverdue(activePrenatalAppointment.dueDate) ? 'error' : 'amber-accent-2'"
+                  variant="flat"
+                  class="font-weight-bold"
+                >
+                  {{ isOverdue(activePrenatalAppointment.dueDate) ? 'OVERDUE' : 'UPCOMING' }}
+                </v-chip>
+              </div>
+              <div class="text-h6 font-weight-bold text-white mt-0.5">
+                Due Date: {{ activePrenatalAppointment.dueDate }}
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex ga-2 flex-wrap">
+            <v-btn
+              color="success"
+              variant="flat"
+              rounded="pill"
+              class="font-weight-bold text-none px-5"
+              prepend-icon="mdi-check-circle-outline"
+              @click="openNewCheckupDialog(activePrenatalAppointment.visit.id)"
+            >
+              Mark Checkup Done
+            </v-btn>
+            <v-btn
+              variant="text"
+              color="teal-lighten-3"
+              size="small"
+              rounded="pill"
+              class="text-none"
+              @click="clearPrenatalAppointment(activePrenatalAppointment.visit)"
+            >
+              Dismiss
+            </v-btn>
+          </div>
+        </div>
+      </v-card>
+
+      <!-- UPCOMING SCHEDULED VACCINE FOLLOW-UPS (Infant) -->
+      <template v-if="patient.patient_type === 'INFANT' && activeVaccineAppointments.length > 0">
+        <v-card
+          v-for="appt in activeVaccineAppointments"
+          :key="'appt-' + appt.id"
+          class="appointment-banner pa-4 mb-4"
+          rounded="xl"
+          elevation="2"
+        >
+          <div class="d-flex justify-space-between align-center flex-wrap ga-3">
+            <div class="d-flex align-center ga-3">
+              <v-avatar color="light-blue-darken-3" size="46">
+                <v-icon color="light-blue-accent-1">mdi-calendar-clock</v-icon>
+              </v-avatar>
+              <div>
+                <div class="d-flex align-center ga-2 flex-wrap">
+                  <span class="text-caption font-weight-bold text-light-blue-accent-2 text-uppercase">
+                    Scheduled EPI Follow-Up
+                  </span>
+                  <v-chip
+                    size="x-small"
+                    :color="isOverdue(appt.next_due_date) ? 'error' : 'info'"
+                    variant="flat"
+                    class="font-weight-bold"
+                  >
+                    {{ isOverdue(appt.next_due_date) ? 'OVERDUE' : 'DUE' }}: {{ appt.next_due_date }}
+                  </v-chip>
+                </div>
+                <div class="text-subtitle-1 font-weight-bold text-white mt-0.5">
+                  Next Dose after {{ appt.vaccine_name }} (Dose {{ appt.dose_number }})
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex ga-2 flex-wrap">
+              <v-btn
+                color="success"
+                variant="flat"
+                rounded="pill"
+                class="font-weight-bold text-none px-5"
+                prepend-icon="mdi-check-circle-outline"
+                @click="openNewVaccineDialog(appt)"
+              >
+                Mark Done &amp; Log Dose
+              </v-btn>
+              <v-btn
+                variant="text"
+                color="teal-lighten-3"
+                size="small"
+                rounded="pill"
+                class="text-none"
+                @click="markVaccineAppointmentCleared(appt)"
+              >
+                Clear Schedule
+              </v-btn>
+            </div>
+          </div>
+        </v-card>
+      </template>
 
       <!-- PRENATAL HISTORY (For PREGNANT Patients) -->
       <template v-if="patient.patient_type === 'PREGNANT'">
@@ -169,7 +286,7 @@
             rounded="pill"
             class="text-none font-weight-bold px-5"
             prepend-icon="mdi-plus"
-            @click="openNewCheckupDialog"
+            @click="openNewCheckupDialog()"
           >
             Log First Checkup
           </v-btn>
@@ -184,7 +301,7 @@
           elevation="1"
         >
           <div class="d-flex justify-space-between align-center flex-wrap ga-2 mb-4">
-            <div class="d-flex align-center ga-2">
+            <div class="d-flex align-center ga-2 flex-wrap">
               <v-icon color="teal-accent-2" size="20">mdi-calendar-check-outline</v-icon>
               <span class="font-weight-bold text-h6 text-white">
                 {{ visit.visit_date }}
@@ -197,6 +314,15 @@
                 class="font-weight-bold"
               >
                 Week {{ visit.gestational_weeks }} AOG
+              </v-chip>
+              <v-chip
+                size="x-small"
+                color="success"
+                variant="tonal"
+                prepend-icon="mdi-check"
+                class="font-weight-bold"
+              >
+                Completed
               </v-chip>
             </div>
 
@@ -292,13 +418,13 @@
           </v-row>
 
           <div
-            v-if="visit.notes"
+            v-if="stripApptTag(visit.notes)"
             class="mt-3 pa-3 rounded-lg notes-box text-body-2 text-white d-flex align-start ga-2"
           >
             <v-icon size="18" color="amber-accent-2">mdi-note-text-outline</v-icon>
             <div>
               <strong class="text-caption text-uppercase text-amber-accent-2 d-block">BHW Notes</strong>
-              {{ visit.notes }}
+              {{ stripApptTag(visit.notes) }}
             </div>
           </div>
         </v-card>
@@ -334,7 +460,7 @@
             rounded="pill"
             class="text-light-blue-darken-4 font-weight-bold text-none px-5"
             prepend-icon="mdi-plus"
-            @click="openNewVaccineDialog"
+            @click="openNewVaccineDialog()"
           >
             Log First Vaccine
           </v-btn>
@@ -359,6 +485,9 @@
                   </span>
                   <v-chip size="small" color="light-blue-accent-2" variant="flat" class="text-light-blue-darken-4 font-weight-bold">
                     Dose {{ shot.dose_number }}
+                  </v-chip>
+                  <v-chip size="x-small" color="success" variant="tonal" prepend-icon="mdi-check" class="font-weight-bold">
+                    Administered
                   </v-chip>
                 </div>
                 <div class="text-body-2 text-teal-lighten-4 mt-1 d-flex flex-wrap ga-3">
@@ -503,12 +632,18 @@
         </v-card>
       </v-dialog>
 
-      <!-- Prenatal Checkup Dialog (New & Edit) -->
+      <!-- Prenatal Checkup Dialog (New, Complete Scheduled, & Edit) -->
       <v-dialog v-model="checkupDialog" max-width="580">
         <v-card rounded="xl" class="chart-surface overflow-hidden">
           <div class="bg-pink-darken-2 text-white pa-5">
             <div class="text-caption text-pink-lighten-4 font-weight-bold text-uppercase">
-              {{ editingVisitId ? 'Edit Prenatal Checkup' : 'Prenatal Vitals & AI Risk Triage' }}
+              {{
+                completingVisitApptId
+                  ? 'Complete Scheduled Prenatal Checkup'
+                  : editingVisitId
+                    ? 'Edit Prenatal Checkup'
+                    : 'Prenatal Vitals & AI Risk Triage'
+              }}
             </div>
             <div class="text-h6 font-weight-bold mt-1">{{ patient.full_name }}</div>
           </div>
@@ -626,6 +761,17 @@
               </ul>
             </v-alert>
 
+            <v-text-field
+              v-model="vitalsForm.next_visit_date"
+              label="Next Scheduled Follow-Up Date (Optional)"
+              type="date"
+              prepend-inner-icon="mdi-calendar-clock"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+              class="mb-2"
+            />
+
             <v-textarea
               v-model="vitalsForm.notes"
               label="BHW Clinical Notes / Referral Remarks"
@@ -646,19 +792,31 @@
                 size="large"
                 class="text-none font-weight-bold px-6"
               >
-                {{ editingVisitId ? 'Update Checkup' : 'Save Checkup' }}
+                {{
+                  completingVisitApptId
+                    ? 'Complete & Save Checkup'
+                    : editingVisitId
+                      ? 'Update Checkup'
+                      : 'Save Checkup'
+                }}
               </v-btn>
             </div>
           </v-form>
         </v-card>
       </v-dialog>
 
-      <!-- Infant Immunization Dialog (New & Edit) -->
+      <!-- Infant Immunization Dialog (New, Complete Scheduled, & Edit) -->
       <v-dialog v-model="vaccineDialog" max-width="520">
         <v-card rounded="xl" class="chart-surface overflow-hidden">
           <div class="bg-light-blue-darken-3 text-white pa-5">
             <div class="text-caption text-light-blue-lighten-4 font-weight-bold text-uppercase">
-              {{ editingShotId ? 'Edit Immunization Record' : 'DOH Expanded Program on Immunization' }}
+              {{
+                completingShotAppt
+                  ? 'Complete Scheduled EPI Follow-Up'
+                  : editingShotId
+                    ? 'Edit Immunization Record'
+                    : 'DOH Expanded Program on Immunization'
+              }}
             </div>
             <div class="text-h6 font-weight-bold mt-1">{{ patient.full_name }}</div>
           </div>
@@ -722,7 +880,13 @@
                 size="large"
                 class="text-light-blue-darken-4 font-weight-bold text-none px-6"
               >
-                {{ editingShotId ? 'Update Immunization' : 'Save Immunization' }}
+                {{
+                  completingShotAppt
+                    ? 'Complete & Save Dose'
+                    : editingShotId
+                      ? 'Update Immunization'
+                      : 'Save Immunization'
+                }}
               </v-btn>
             </div>
           </v-form>
@@ -801,6 +965,7 @@ const profileForm = ref({
 const checkupError = ref('')
 const checkupDialog = ref(false)
 const editingVisitId = ref<string | null>(null)
+const completingVisitApptId = ref<string | null>(null)
 const vitalsForm = ref({
   visit_date: new Date().toISOString().split('T')[0],
   age: undefined as number | undefined,
@@ -810,11 +975,13 @@ const vitalsForm = ref({
   blood_glucose: undefined as number | undefined,
   body_temp: undefined as number | undefined,
   heart_rate: undefined as number | undefined,
+  next_visit_date: '',
   notes: ''
 })
 
 const vaccineDialog = ref(false)
 const editingShotId = ref<string | null>(null)
+const completingShotAppt = ref<Immunization | null>(null)
 const vaccineForm = ref({
   vaccine_name: 'BCG',
   dose_number: 1,
@@ -830,6 +997,38 @@ const deleteTarget = ref<{
 } | null>(null)
 
 const liveRisk = computed(() => assessMaternalRisk(vitalsForm.value))
+
+function extractApptDate(notes?: string): string {
+  if (!notes) return ''
+  const match = notes.match(/\[NEXT_APPT:\s*(\d{4}-\d{2}-\d{2})\]/)
+  return match ? match[1] : ''
+}
+
+function stripApptTag(notes?: string): string {
+  if (!notes) return ''
+  return notes.replace(/\[NEXT_APPT:\s*\d{4}-\d{2}-\d{2}\]/g, '').trim()
+}
+
+function buildNotesWithAppt(notes: string, nextDate: string): string | undefined {
+  const clean = stripApptTag(notes)
+  const tag = nextDate ? `[NEXT_APPT: ${nextDate}]` : ''
+  const combined = [clean, tag].filter(Boolean).join(' ')
+  return combined || undefined
+}
+
+const activePrenatalAppointment = computed(() => {
+  for (const v of prenatalVisits.value) {
+    const dueDate = extractApptDate(v.notes)
+    if (dueDate) return { visit: v, dueDate }
+  }
+  return null
+})
+
+const activeVaccineAppointments = computed(() => {
+  return immunizations.value
+    .filter((s) => Boolean(s.next_due_date))
+    .sort((a, b) => (a.next_due_date || '').localeCompare(b.next_due_date || ''))
+})
 
 function riskColor(level?: 'Low' | 'Mid' | 'High') {
   if (level === 'High') return 'error'
@@ -908,9 +1107,10 @@ async function saveEditedProfile() {
   await loadPatientDetails()
 }
 
-function openNewCheckupDialog() {
+function openNewCheckupDialog(fromApptVisitId?: string) {
   if (!patient.value) return
   editingVisitId.value = null
+  completingVisitApptId.value = fromApptVisitId || null
   checkupError.value = ''
   vitalsForm.value = {
     visit_date: new Date().toISOString().split('T')[0],
@@ -921,6 +1121,7 @@ function openNewCheckupDialog() {
     blood_glucose: undefined,
     body_temp: undefined,
     heart_rate: undefined,
+    next_visit_date: '',
     notes: ''
   }
   checkupDialog.value = true
@@ -928,6 +1129,7 @@ function openNewCheckupDialog() {
 
 function openEditCheckupDialog(visit: PrenatalVisit) {
   editingVisitId.value = visit.id
+  completingVisitApptId.value = null
   checkupError.value = ''
   vitalsForm.value = {
     visit_date: visit.visit_date,
@@ -938,16 +1140,27 @@ function openEditCheckupDialog(visit: PrenatalVisit) {
     blood_glucose: visit.blood_glucose,
     body_temp: visit.body_temp,
     heart_rate: visit.heart_rate,
-    notes: visit.notes || ''
+    next_visit_date: extractApptDate(visit.notes),
+    notes: stripApptTag(visit.notes)
   }
   checkupDialog.value = true
 }
 
-function openNewVaccineDialog() {
+async function clearPrenatalAppointment(visit: PrenatalVisit) {
+  await saveOfflineRecord('prenatal_visits', {
+    ...visit,
+    notes: stripApptTag(visit.notes) || undefined,
+    updated_at: new Date().toISOString()
+  })
+  await loadPatientDetails()
+}
+
+function openNewVaccineDialog(fromApptShot?: Immunization) {
   editingShotId.value = null
+  completingShotAppt.value = fromApptShot || null
   vaccineForm.value = {
-    vaccine_name: 'BCG',
-    dose_number: 1,
+    vaccine_name: fromApptShot ? fromApptShot.vaccine_name : 'BCG',
+    dose_number: fromApptShot ? fromApptShot.dose_number + 1 : 1,
     date_administered: new Date().toISOString().split('T')[0],
     next_due_date: ''
   }
@@ -956,6 +1169,7 @@ function openNewVaccineDialog() {
 
 function openEditVaccineDialog(shot: Immunization) {
   editingShotId.value = shot.id
+  completingShotAppt.value = null
   vaccineForm.value = {
     vaccine_name: shot.vaccine_name,
     dose_number: shot.dose_number,
@@ -963,6 +1177,15 @@ function openEditVaccineDialog(shot: Immunization) {
     next_due_date: shot.next_due_date || ''
   }
   vaccineDialog.value = true
+}
+
+async function markVaccineAppointmentCleared(shot: Immunization) {
+  await saveOfflineRecord('immunizations', {
+    ...shot,
+    next_due_date: undefined,
+    updated_at: new Date().toISOString()
+  })
+  await loadPatientDetails()
 }
 
 function confirmDelete(
@@ -1043,6 +1266,17 @@ async function saveCheckup() {
     return
   }
 
+  if (completingVisitApptId.value) {
+    const prevVisit = prenatalVisits.value.find((item) => item.id === completingVisitApptId.value)
+    if (prevVisit) {
+      await saveOfflineRecord('prenatal_visits', {
+        ...prevVisit,
+        notes: stripApptTag(prevVisit.notes) || undefined,
+        updated_at: new Date().toISOString()
+      })
+    }
+  }
+
   await saveOfflineRecord('prenatal_visits', {
     id: editingVisitId.value || crypto.randomUUID(),
     patient_id: patient.value.id,
@@ -1055,17 +1289,26 @@ async function saveCheckup() {
     body_temp: v.body_temp,
     heart_rate: v.heart_rate,
     ai_risk_level: liveRisk.value.level,
-    notes: v.notes || undefined,
+    notes: buildNotesWithAppt(v.notes, v.next_visit_date),
     updated_at: new Date().toISOString()
   })
 
   editingVisitId.value = null
+  completingVisitApptId.value = null
   checkupDialog.value = false
   await loadPatientDetails()
 }
 
 async function saveImmunization() {
   if (!patient.value) return
+
+  if (completingShotAppt.value) {
+    await saveOfflineRecord('immunizations', {
+      ...completingShotAppt.value,
+      next_due_date: undefined,
+      updated_at: new Date().toISOString()
+    })
+  }
 
   await saveOfflineRecord('immunizations', {
     id: editingShotId.value || crypto.randomUUID(),
@@ -1078,6 +1321,7 @@ async function saveImmunization() {
   })
 
   editingShotId.value = null
+  completingShotAppt.value = null
   vaccineDialog.value = false
   await loadPatientDetails()
 }
@@ -1089,6 +1333,14 @@ const handleSyncComplete = () => {
 onMounted(async () => {
   window.addEventListener(SYNC_COMPLETE_EVENT, handleSyncComplete)
   await loadPatientDetails()
+
+  if (route.query.completeAppt === '1' && patient.value) {
+    if (patient.value.patient_type === 'PREGNANT' && activePrenatalAppointment.value) {
+      openNewCheckupDialog(activePrenatalAppointment.value.visit.id)
+    } else if (patient.value.patient_type === 'INFANT' && activeVaccineAppointments.value.length > 0) {
+      openNewVaccineDialog(activeVaccineAppointments.value[0])
+    }
+  }
 })
 
 onUnmounted(() => {
@@ -1105,6 +1357,12 @@ onUnmounted(() => {
 .hero-infant {
   background: linear-gradient(135deg, #01579b 0%, #0277bd 55%, #0288d1 100%) !important;
   border: 1px solid rgba(129, 212, 250, 0.28);
+}
+
+.appointment-banner {
+  background: linear-gradient(90deg, rgba(255, 167, 38, 0.22) 0%, #162e32 100%) !important;
+  border: 1px solid rgba(255, 213, 79, 0.4);
+  border-left: 5px solid #ffd54f !important;
 }
 
 .chart-surface,
