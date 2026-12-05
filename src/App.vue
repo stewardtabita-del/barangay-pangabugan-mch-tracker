@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <v-app>
     <v-app-bar v-if="auth.isAuthenticated" color="primary" density="comfortable" elevation="2">
       <template #prepend>
@@ -134,7 +134,7 @@
       </template>
     </v-app-bar>
 
-    <v-main class="bg-background">
+    <v-main class="mch-canvas">
       <router-view />
     </v-main>
 
@@ -334,6 +334,23 @@ onUnmounted(() => {
   if (pollTimer) clearInterval(pollTimer)
 })
 </script>
+
+<style>
+.mch-canvas {
+  min-height: 100vh;
+  background-color: #f2f7f6;
+  background-image:
+    radial-gradient(at 8% 0%, rgba(0, 137, 123, 0.12) 0px, transparent 48%),
+    radial-gradient(at 95% 12%, rgba(2, 136, 209, 0.09) 0px, transparent 45%),
+    radial-gradient(at 50% 100%, rgba(216, 27, 96, 0.05) 0px, transparent 52%),
+    radial-gradient(rgba(0, 77, 64, 0.08) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 22px 22px;
+}
+
+.mch-canvas .v-container {
+  background: transparent;
+}
+</style>
 
 <style scoped>
 .nav-actions {
