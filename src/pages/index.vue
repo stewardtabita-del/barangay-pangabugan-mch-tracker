@@ -552,14 +552,31 @@ async function loadAllData() {
 async function registerPatient() {
   if (!form.value.full_name || !form.value.birth_date) return
 
+  async function registerPatient() {
+  if (!form.value.full_name || !form.value.birth_date) return
+
+  const normalizedName = form.value.full_name.trim().toLowerCase()
+  const duplicate = patients.value.find(
+    (p) =>
+      p.full_name.trim().toLowerCase() === normalizedName &&
+      p.birth_date === form.value.birth_date
+  )
+
+  if (duplicate) {
+    const proceed = window.confirm(
+      `A patient named "${duplicate.full_name}" (Birth Date: ${duplicate.birth_date}) is already registered in Purok ${duplicate.purok || 'N/A'}. Register anyway?`
+    )
+    if (!proceed) return
+  }
+
   await saveOfflineRecord('patients', {
     id: crypto.randomUUID(),
-    full_name: form.value.full_name,
+    full_name: form.value.full_name.trim(),
     patient_type: form.value.patient_type,
     birth_date: form.value.birth_date,
-    purok: form.value.purok,
+    purok: form.value.purok.trim(),
     barangay: BARANGAY_NAME,
-    contact_number: form.value.contact_number || undefined,
+    contact_number: form.value.contact_number?.trim() || undefined,
     updated_at: new Date().toISOString()
   })
 
