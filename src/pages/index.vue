@@ -72,7 +72,7 @@
           </div>
         </div>
 
-        <v-form @submit.prevent="registerPatient">
+        <v-form @submit.prevent="registerPatient(false)">
           <v-text-field
             v-model="form.full_name"
             label="Full Name (Last, First M.I.)"
@@ -1390,4 +1390,5 @@ onUnmounted(() => {
   cursor: pointer;
 }
 </style>
+
 
