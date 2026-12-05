@@ -692,6 +692,9 @@
         </div>
 
         <v-form class="pa-5 pa-sm-6" @submit.prevent="saveCheckup">
+          <v-alert v-if="checkupError" type="error" variant="tonal" density="compact" rounded="lg" class="mb-3">
+            {{ checkupError }}
+          </v-alert>
           <v-row dense>
             <v-col cols="6">
               <v-text-field
@@ -896,6 +899,45 @@
         </v-form>
       </v-card>
     </v-dialog>
+      <!-- Duplicate Patient Confirmation Dialog -->
+    <v-dialog v-model="duplicateDialog" max-width="460">
+      <v-card v-if="duplicateMatch" rounded="xl" class="surface-card overflow-hidden">
+        <div class="bg-amber-darken-3 text-white pa-4 d-flex align-center ga-2">
+          <v-icon>mdi-account-alert-outline</v-icon>
+          <span class="text-subtitle-1 font-weight-bold">Possible Duplicate Patient</span>
+        </div>
+        <div class="pa-5">
+          <p class="text-body-2 text-white mb-3">
+            <strong>{{ duplicateMatch.full_name }}</strong> (DOB: {{ duplicateMatch.birth_date }}) is already registered in
+            <strong>{{ duplicateMatch.purok || 'No Purok' }}</strong>.
+          </p>
+          <div class="d-flex justify-end flex-wrap ga-2">
+            <v-btn variant="text" rounded="pill" class="text-none" @click="duplicateDialog = false">
+              Cancel
+            </v-btn>
+            <v-btn
+              :to="`/patients/${duplicateMatch.id}`"
+              color="teal-accent-3"
+              variant="tonal"
+              rounded="pill"
+              class="text-none font-weight-bold"
+              @click="duplicateDialog = false"
+            >
+              Open Existing Chart
+            </v-btn>
+            <v-btn
+              color="amber-accent-2"
+              variant="flat"
+              rounded="pill"
+              class="text-grey-darken-4 font-weight-bold text-none"
+              @click="registerPatient(true)"
+            >
+              Register Anyway
+            </v-btn>
+          </div>
+        </div>
+      </v-card>
+    </v-dialog>
   </v-container>
 </template>
 
@@ -1038,6 +1080,9 @@ const form = ref({
   contact_number: ''
 })
 
+const duplicateDialog = ref(false)
+const duplicateMatch = ref<Patient | null>(null)
+const checkupError = ref('')
 const checkupDialog = ref(false)
 const selectedPatient = ref<Patient | null>(null)
 const vitalsForm = ref({
@@ -1104,6 +1149,7 @@ function formatAgeLabel(birthDate: string, type: 'PREGNANT' | 'INFANT') {
 }
 
 function openCheckupDialog(patient: Patient) {
+  checkupError.value = ''
   selectedPatient.value = patient
   vitalsForm.value = {
     age: calculateAge(patient.birth_date),
@@ -1156,22 +1202,26 @@ async function loadAllData() {
   hasOverdueVaccineByPatient.value = overdueMap
 }
 
-async function registerPatient() {
+async function registerPatient(forceCreate = false) {
   if (!form.value.full_name || !form.value.birth_date) return
 
-  const normalizedName = form.value.full_name.trim().toLowerCase()
-  const duplicate = patients.value.find(
-    (p) =>
-      p.full_name.trim().toLowerCase() === normalizedName &&
-      p.birth_date === form.value.birth_date
-  )
-
-  if (duplicate) {
-    const proceed = window.confirm(
-      `A patient named "${duplicate.full_name}" (Birth Date: ${duplicate.birth_date}) is already registered in Purok ${duplicate.purok || 'N/A'}. Register anyway?`
+  if (!forceCreate) {
+    const normalizedName = form.value.full_name.trim().toLowerCase()
+    const duplicate = patients.value.find(
+      (p) =>
+        p.full_name.trim().toLowerCase() === normalizedName &&
+        p.birth_date === form.value.birth_date
     )
-    if (!proceed) return
+
+    if (duplicate) {
+      duplicateMatch.value = duplicate
+      duplicateDialog.value = true
+      return
+    }
   }
+
+  duplicateDialog.value = false
+  duplicateMatch.value = null
 
   await saveOfflineRecord('patients', {
     id: crypto.randomUUID(),
@@ -1195,6 +1245,31 @@ async function registerPatient() {
 
 async function saveCheckup() {
   if (!selectedPatient.value) return
+  checkupError.value = ''
+
+  const v = vitalsForm.value
+  const hasAnyVital =
+    v.systolic_bp !== undefined ||
+    v.diastolic_bp !== undefined ||
+    v.blood_glucose !== undefined ||
+    v.body_temp !== undefined ||
+    v.heart_rate !== undefined
+
+  if (!hasAnyVital) {
+    checkupError.value = 'Enter at least one vital sign (such as Blood Pressure) before saving.'
+    return
+  }
+
+  if ((v.systolic_bp && (v.systolic_bp < 50 || v.systolic_bp > 260)) ||
+      (v.diastolic_bp && (v.diastolic_bp < 30 || v.diastolic_bp > 160))) {
+    checkupError.value = 'Blood pressure values look out of clinical range (Systolic 50–260, Diastolic 30–160).'
+    return
+  }
+
+  if (v.gestational_weeks !== undefined && (v.gestational_weeks < 1 || v.gestational_weeks > 45)) {
+    checkupError.value = 'Gestational weeks must be between 1 and 45.'
+    return
+  }
 
   await saveOfflineRecord('prenatal_visits', {
     id: crypto.randomUUID(),
@@ -1315,3 +1390,4 @@ onUnmounted(() => {
   cursor: pointer;
 }
 </style>
+

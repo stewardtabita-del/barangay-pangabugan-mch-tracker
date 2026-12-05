@@ -374,6 +374,9 @@
           </div>
 
           <v-form class="pa-5 pa-sm-6" @submit.prevent="saveCheckup">
+          <v-alert v-if="checkupError" type="error" variant="tonal" density="compact" rounded="lg" class="mb-3">
+            {{ checkupError }}
+          </v-alert>
             <v-row dense>
               <v-col cols="6">
                 <v-text-field
@@ -601,6 +604,7 @@ const patient = ref<Patient | undefined>()
 const prenatalVisits = ref<PrenatalVisit[]>([])
 const immunizations = ref<Immunization[]>([])
 
+const checkupError = ref('')
 const checkupDialog = ref(false)
 const vitalsForm = ref({
   age: undefined as number | undefined,
@@ -672,6 +676,7 @@ function isOverdue(dueDate?: string) {
 }
 
 function openCheckupDialog() {
+  checkupError.value = ''
   if (!patient.value) return
   vitalsForm.value = {
     age: calculateAge(patient.value.birth_date),
@@ -715,6 +720,31 @@ async function loadPatientDetails() {
 
 async function saveCheckup() {
   if (!patient.value) return
+  checkupError.value = ''
+
+  const v = vitalsForm.value
+  const hasAnyVital =
+    v.systolic_bp !== undefined ||
+    v.diastolic_bp !== undefined ||
+    v.blood_glucose !== undefined ||
+    v.body_temp !== undefined ||
+    v.heart_rate !== undefined
+
+  if (!hasAnyVital) {
+    checkupError.value = 'Enter at least one vital sign (such as Blood Pressure) before saving.'
+    return
+  }
+
+  if ((v.systolic_bp && (v.systolic_bp < 50 || v.systolic_bp > 260)) ||
+      (v.diastolic_bp && (v.diastolic_bp < 30 || v.diastolic_bp > 160))) {
+    checkupError.value = 'Blood pressure values look out of clinical range (Systolic 50–260, Diastolic 30–160).'
+    return
+  }
+
+  if (v.gestational_weeks !== undefined && (v.gestational_weeks < 1 || v.gestational_weeks > 45)) {
+    checkupError.value = 'Gestational weeks must be between 1 and 45.'
+    return
+  }
 
   await saveOfflineRecord('prenatal_visits', {
     id: crypto.randomUUID(),
@@ -811,3 +841,4 @@ onUnmounted(() => {
   border-left: 5px solid #29b6f6 !important;
 }
 </style>
+
