@@ -338,12 +338,12 @@ onUnmounted(() => {
 <style>
 .mch-canvas {
   min-height: 100vh;
-  background-color: #dceee9;
+  background-color: #0b1b1a;
   background-image:
-    radial-gradient(circle at 12% 8%, rgba(0, 121, 107, 0.22) 0%, transparent 45%),
-    radial-gradient(circle at 88% 18%, rgba(2, 136, 209, 0.18) 0%, transparent 44%),
-    radial-gradient(circle at 50% 95%, rgba(0, 77, 64, 0.16) 0%, transparent 50%),
-    linear-gradient(160deg, #e3f3ef 0%, #d4eae5 50%, #dcecf4 100%);
+    radial-gradient(circle at 12% 8%, rgba(0, 150, 136, 0.24) 0%, transparent 46%),
+    radial-gradient(circle at 88% 16%, rgba(2, 136, 209, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 50% 95%, rgba(0, 77, 64, 0.22) 0%, transparent 52%),
+    linear-gradient(160deg, #0b1b1a 0%, #0e2225 55%, #0a1c22 100%);
   position: relative;
 }
 
@@ -353,10 +353,10 @@ onUnmounted(() => {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.35;
+  opacity: 0.28;
   background-image:
-    linear-gradient(to right, rgba(0, 105, 92, 0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 105, 92, 0.14) 1px, transparent 1px);
+    linear-gradient(to right, rgba(38, 166, 154, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(38, 166, 154, 0.16) 1px, transparent 1px);
   background-size: 36px 36px;
 }
 
@@ -415,3 +415,4 @@ onUnmounted(() => {
   }
 }
 </style>
+

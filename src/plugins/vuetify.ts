@@ -1,52 +1,28 @@
-/**
- * plugins/vuetify.ts
- *
- * Framework documentation: https://vuetifyjs.com
- */
-
-// Composables
-import { createVuetify } from 'vuetify'
-// Styles
+﻿import 'vuetify/styles'
 import '@mdi/font/css/materialdesignicons.css'
-import 'vuetify/styles'
+import { createVuetify } from 'vuetify'
+import * as components from 'vuetify/components'
+import * as directives from 'vuetify/directives'
 
 export default createVuetify({
+  components,
+  directives,
   theme: {
-    defaultTheme: 'pangabuganLight',
+    defaultTheme: 'dark',
     themes: {
-      pangabuganLight: {
-        dark: false,
+      dark: {
+        dark: true,
         colors: {
-          primary: '#0F766E',      // Clinical Teal (matches favicon.svg)
-          secondary: '#0D9488',    // Brighter Teal accent
-          accent: '#14B8A6',
-          background: '#F4F7F6',   // Soft clinical off-white
-          surface: '#FFFFFF',
-          info: '#0284C7',
-          success: '#16A34A',
-          warning: '#D97706',
-          error: '#DC2626',
+          background: '#0b1b1a',
+          surface: '#132629',
+          primary: '#00897b',
+          secondary: '#26a69a',
+          error: '#ef5350',
+          warning: '#ffa726',
+          info: '#29b6f6',
+          success: '#66bb6a',
         },
       },
-    },
-  },
-  defaults: {
-    VCard: {
-      rounded: 'lg',
-      elevation: 1,
-    },
-    VBtn: {
-      rounded: 'lg',
-    },
-    VTextField: {
-      variant: 'outlined',
-      density: 'comfortable',
-      color: 'primary',
-    },
-    VSelect: {
-      variant: 'outlined',
-      density: 'comfortable',
-      color: 'primary',
     },
   },
 })
