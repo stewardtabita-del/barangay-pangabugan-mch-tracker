@@ -127,7 +127,7 @@
         <div class="d-flex justify-space-between align-center mb-3 px-1">
           <div class="d-flex align-center ga-2">
             <v-icon color="pink-darken-1" size="22">mdi-heart-pulse</v-icon>
-            <h2 class="text-subtitle-1 font-weight-bold text-grey-darken-4 text-uppercase">
+            <h2 class="text-subtitle-1 font-weight-bold text-white text-uppercase">
               Prenatal Checkup Timeline ({{ prenatalVisits.length }})
             </h2>
           </div>
@@ -169,7 +169,7 @@
           <div class="d-flex justify-space-between align-center flex-wrap ga-2 mb-4">
             <div class="d-flex align-center ga-2">
               <v-icon color="grey-darken-2" size="20">mdi-calendar-check-outline</v-icon>
-              <span class="font-weight-bold text-subtitle-1 text-grey-darken-4">
+              <span class="font-weight-bold text-subtitle-1 text-white">
                 {{ visit.visit_date }}
               </span>
               <v-chip
@@ -206,12 +206,12 @@
           <!-- 4-Tile Clinical Vitals Grid -->
           <v-row dense>
             <v-col cols="6" sm="3">
-              <div class="vital-box pa-3 rounded-xl bg-grey-lighten-4">
+              <div class="vital-box pa-3 rounded-xl bg-teal-darken-4">
                 <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
                   <v-icon size="14" color="error">mdi-water-percent</v-icon>
                   Blood Pressure
                 </div>
-                <div class="text-subtitle-1 font-weight-bold text-grey-darken-4 mt-1">
+                <div class="text-subtitle-1 font-weight-bold text-white mt-1">
                   {{ visit.systolic_bp || '-' }}/{{ visit.diastolic_bp || '-' }}
                   <span class="text-caption font-weight-regular text-medium-emphasis">mmHg</span>
                 </div>
@@ -219,12 +219,12 @@
             </v-col>
 
             <v-col cols="6" sm="3">
-              <div class="vital-box pa-3 rounded-xl bg-grey-lighten-4">
+              <div class="vital-box pa-3 rounded-xl bg-teal-darken-4">
                 <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
                   <v-icon size="14" color="amber-darken-3">mdi-spoon-sugar</v-icon>
                   Blood Glucose
                 </div>
-                <div class="text-subtitle-1 font-weight-bold text-grey-darken-4 mt-1">
+                <div class="text-subtitle-1 font-weight-bold text-white mt-1">
                   {{ visit.blood_glucose ?? '-' }}
                   <span class="text-caption font-weight-regular text-medium-emphasis">mmol/L</span>
                 </div>
@@ -232,12 +232,12 @@
             </v-col>
 
             <v-col cols="6" sm="3">
-              <div class="vital-box pa-3 rounded-xl bg-grey-lighten-4">
+              <div class="vital-box pa-3 rounded-xl bg-teal-darken-4">
                 <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
                   <v-icon size="14" color="orange-darken-2">mdi-thermometer</v-icon>
                   Body Temp
                 </div>
-                <div class="text-subtitle-1 font-weight-bold text-grey-darken-4 mt-1">
+                <div class="text-subtitle-1 font-weight-bold text-white mt-1">
                   {{ visit.body_temp ?? '-' }}
                   <span class="text-caption font-weight-regular text-medium-emphasis">&deg;C</span>
                 </div>
@@ -245,12 +245,12 @@
             </v-col>
 
             <v-col cols="6" sm="3">
-              <div class="vital-box pa-3 rounded-xl bg-grey-lighten-4">
+              <div class="vital-box pa-3 rounded-xl bg-teal-darken-4">
                 <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
                   <v-icon size="14" color="pink-darken-1">mdi-heart-flash</v-icon>
                   Heart Rate
                 </div>
-                <div class="text-subtitle-1 font-weight-bold text-grey-darken-4 mt-1">
+                <div class="text-subtitle-1 font-weight-bold text-white mt-1">
                   {{ visit.heart_rate ?? '-' }}
                   <span class="text-caption font-weight-regular text-medium-emphasis">bpm</span>
                 </div>
@@ -260,7 +260,7 @@
 
           <div
             v-if="visit.notes"
-            class="mt-3 pa-3 rounded-lg bg-amber-lighten-5 text-body-2 text-grey-darken-3 d-flex align-start ga-2"
+            class="mt-3 pa-3 rounded-lg bg-amber-lighten-5 text-body-2 text-grey-lighten-2 d-flex align-start ga-2"
           >
             <v-icon size="18" color="amber-darken-3" class="mt-0">mdi-note-text-outline</v-icon>
             <div>
@@ -276,7 +276,7 @@
         <div class="d-flex justify-space-between align-center mb-3 px-1">
           <div class="d-flex align-center ga-2">
             <v-icon color="light-blue-darken-2" size="22">mdi-shield-check-outline</v-icon>
-            <h2 class="text-subtitle-1 font-weight-bold text-grey-darken-4 text-uppercase">
+            <h2 class="text-subtitle-1 font-weight-bold text-white text-uppercase">
               DOH EPI Immunization Record ({{ immunizations.length }})
             </h2>
           </div>
@@ -321,7 +321,7 @@
               </v-avatar>
               <div>
                 <div class="d-flex align-center flex-wrap ga-2">
-                  <span class="font-weight-bold text-subtitle-1 text-grey-darken-4">
+                  <span class="font-weight-bold text-subtitle-1 text-white">
                     {{ shot.vaccine_name }}
                   </span>
                   <v-chip size="x-small" color="light-blue-darken-2" variant="flat" class="font-weight-bold">
@@ -797,3 +797,4 @@ onUnmounted(() => {
   border-left: 5px solid #0288d1;
 }
 </style>
+

@@ -277,7 +277,7 @@
             <div class="d-flex align-center flex-wrap ga-2">
               <router-link
                 :to="`/patients/${patient.id}`"
-                class="font-weight-bold text-subtitle-1 text-sm-h6 text-grey-darken-4 text-decoration-none hover-underline"
+                class="font-weight-bold text-subtitle-1 text-sm-h6 text-white text-decoration-none hover-underline"
               >
                 {{ patient.full_name }}
               </router-link>
@@ -903,7 +903,8 @@ onUnmounted(() => {
 
 <style scoped>
 .hero-banner {
-  background: linear-gradient(135deg, #004d40 0%, #00796b 55%, #00897b 100%);
+  background: linear-gradient(135deg, #005a4f 0%, #00796b 48%, #0277bd 100%);
+  border: 1px solid rgba(128, 203, 196, 0.28);
 }
 
 .border-t-subtle {
@@ -920,8 +921,9 @@ onUnmounted(() => {
 }
 
 .patient-card {
-  background: #ffffff;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  background: linear-gradient(180deg, #162d31 0%, #122427 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .patient-card:hover {
@@ -945,3 +947,4 @@ onUnmounted(() => {
   cursor: pointer;
 }
 </style>
+

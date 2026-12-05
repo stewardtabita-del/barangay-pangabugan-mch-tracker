@@ -111,7 +111,7 @@
             <v-icon color="teal-darken-2">mdi-chart-box-outline</v-icon>
           </v-avatar>
           <div>
-            <div class="text-subtitle-1 font-weight-bold text-grey-darken-4">
+            <div class="text-subtitle-1 font-weight-bold text-white">
               Monthly Accomplishment Summary ({{ selectedMonth }})
             </div>
             <div class="text-caption text-medium-emphasis">
@@ -205,7 +205,7 @@
             </v-avatar>
             <div>
               <div class="d-flex align-center flex-wrap ga-2">
-                <span class="font-weight-bold text-subtitle-1 text-grey-darken-4">
+                <span class="font-weight-bold text-subtitle-1 text-white">
                   {{ item.patient.full_name }}
                 </span>
                 <v-chip size="x-small" color="error" variant="flat" class="font-weight-bold">
@@ -255,7 +255,7 @@
     <div class="d-flex justify-space-between align-center mb-3 px-1">
       <div class="d-flex align-center ga-2">
         <v-icon color="light-blue-darken-2" size="22">mdi-needle</v-icon>
-        <h2 class="text-subtitle-1 font-weight-bold text-grey-darken-3 text-uppercase">
+        <h2 class="text-subtitle-1 font-weight-bold text-grey-lighten-2 text-uppercase">
           Infant Immunization Follow-Ups ({{ dueVaccines.length }})
         </h2>
       </div>
@@ -276,7 +276,7 @@
             </v-avatar>
             <div>
               <div class="d-flex align-center flex-wrap ga-2">
-                <span class="font-weight-bold text-subtitle-1 text-grey-darken-4">
+                <span class="font-weight-bold text-subtitle-1 text-white">
                   {{ item.patient.full_name }}
                 </span>
                 <v-chip
@@ -536,3 +536,4 @@ onUnmounted(() => {
   border-left: 5px solid #0288d1;
 }
 </style>
+
