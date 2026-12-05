@@ -1,7 +1,8 @@
-import { defineStore } from 'pinia'
+﻿import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { db } from '@/db/dexie'
+import { pullFromCloud } from '@/services/syncService'
 
 export interface UserProfile {
   id: string
@@ -15,6 +16,7 @@ const PROFILE_STORAGE_KEY = 'butuan_mch_cached_profile'
 export const useAuthStore = defineStore('auth', () => {
   const profile = ref<UserProfile | null>(loadCachedProfile())
   const initialized = ref(false)
+  const syncingInitial = ref(false)
 
   const isAuthenticated = computed(() => !!profile.value)
   const isAdmin = computed(() => profile.value?.role === 'RHU_ADMIN')
@@ -90,9 +92,19 @@ export const useAuthStore = defineStore('auth', () => {
     await db.prenatal_visits.clear()
     await db.immunizations.clear()
     await db.sync_queue.clear()
+    localStorage.removeItem('mch_last_cloud_pull_at')
 
     saveCachedProfile(profileData as UserProfile)
     initialized.value = true
+
+    if (navigator.onLine) {
+      syncingInitial.value = true
+      try {
+        await pullFromCloud()
+      } finally {
+        syncingInitial.value = false
+      }
+    }
   }
 
   async function signOut() {
@@ -103,12 +115,14 @@ export const useAuthStore = defineStore('auth', () => {
     await db.prenatal_visits.clear()
     await db.immunizations.clear()
     await db.sync_queue.clear()
+    localStorage.removeItem('mch_last_cloud_pull_at')
     saveCachedProfile(null)
   }
 
   return {
     profile,
     initialized,
+    syncingInitial,
     isAuthenticated,
     isAdmin,
     isBhw,

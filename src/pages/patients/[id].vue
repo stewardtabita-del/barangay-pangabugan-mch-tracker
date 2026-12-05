@@ -127,10 +127,7 @@
               title="Edit Patient Profile"
               @click="openEditProfileDialog"
             />
-            <v-btn
-              color="white"
-              variant="tonal"
-              icon="mdi-delete-outline"
+            <v-btn v-if="auth.isAdmin" color="white" variant="tonal" icon="mdi-delete-outline"
               size="small"
               title="Delete Patient Record"
               @click="confirmDelete('patients', patient.id, patient.full_name)"
@@ -931,12 +928,14 @@
 <script lang="ts" setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import { db, type Patient, type PrenatalVisit, type Immunization } from '@/db/dexie'
 import { saveOfflineRecord, deleteOfflineRecord, SYNC_COMPLETE_EVENT } from '@/services/syncService'
 import { assessMaternalRisk } from '@/services/riskAssessmentService'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 const patientId = (route.params as { id: string }).id
 
 const dohVaccines = [
@@ -1398,3 +1397,4 @@ onUnmounted(() => {
   border-left: 5px solid #29b6f6 !important;
 }
 </style>
+

@@ -1,5 +1,17 @@
 ﻿<template>
   <v-container class="py-5 px-4" style="max-width: 900px">
+    <v-alert
+      v-if="auth.syncingInitial"
+      type="info"
+      variant="tonal"
+      rounded="xl"
+      class="mb-4"
+    >
+      <div class="d-flex align-center ga-3">
+        <v-progress-circular indeterminate size="20" width="2" color="teal-accent-2" />
+        <span>Syncing Barangay Pangabugan patient records from cloud...</span>
+      </div>
+    </v-alert>
     <!-- Hero Station Header & Quick Caseload Strip -->
     <v-card class="hero-banner mb-5 pa-5 pa-sm-6 text-white" rounded="xl" elevation="2">
       <div class="d-flex flex-wrap justify-space-between align-center ga-3">
@@ -943,6 +955,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import { db, type Patient } from '@/db/dexie'
 import { saveOfflineRecord, pullFromCloud, SYNC_COMPLETE_EVENT } from '@/services/syncService'
 import { assessMaternalRisk } from '@/services/riskAssessmentService'
@@ -960,6 +973,7 @@ const dohVaccines = [
 ]
 
 const showRegForm = ref(false)
+const auth = useAuthStore()
 const searchQuery = ref('')
 const typeFilter = ref<'ALL' | 'PREGNANT' | 'INFANT'>('ALL')
 const purokFilter = ref('All Puroks')
@@ -1390,5 +1404,6 @@ onUnmounted(() => {
   cursor: pointer;
 }
 </style>
+
 
 
