@@ -5,7 +5,7 @@
       <v-btn
         to="/"
         variant="text"
-        color="teal-darken-2"
+        color="teal-accent-2"
         prepend-icon="mdi-arrow-left"
         rounded="pill"
         class="px-3 text-none font-weight-bold"
@@ -16,7 +16,7 @@
       <v-btn
         to="/triage"
         variant="tonal"
-        color="teal-darken-2"
+        color="teal-accent-2"
         prepend-icon="mdi-chart-box-outline"
         rounded="pill"
         size="small"
@@ -78,7 +78,7 @@
               <div class="text-body-2 opacity-90 mt-1 d-flex flex-wrap align-center ga-3">
                 <span class="d-inline-flex align-center ga-1">
                   <v-icon size="16">mdi-map-marker</v-icon>
-                  {{ patient.purok }}, Brgy. Pangabugan
+                  {{ patient.purok || 'No Purok' }}, Brgy. Pangabugan
                 </span>
                 <span class="d-inline-flex align-center ga-1">
                   <v-icon size="16">mdi-cake-variant-outline</v-icon>
@@ -92,7 +92,6 @@
             </div>
           </div>
 
-          <!-- Primary Chart Action Button -->
           <div>
             <v-btn
               v-if="patient.patient_type === 'PREGNANT'"
@@ -126,8 +125,8 @@
       <template v-if="patient.patient_type === 'PREGNANT'">
         <div class="d-flex justify-space-between align-center mb-3 px-1">
           <div class="d-flex align-center ga-2">
-            <v-icon color="pink-darken-1" size="22">mdi-heart-pulse</v-icon>
-            <h2 class="text-subtitle-1 font-weight-bold text-white text-uppercase">
+            <v-icon color="pink-accent-2" size="22">mdi-heart-pulse</v-icon>
+            <h2 class="text-subtitle-1 font-weight-bold text-pink-lighten-3 text-uppercase">
               Prenatal Checkup Timeline ({{ prenatalVisits.length }})
             </h2>
           </div>
@@ -135,19 +134,19 @@
 
         <v-card
           v-if="prenatalVisits.length === 0"
-          class="pa-8 text-center"
+          class="chart-surface pa-8 text-center"
           rounded="xl"
           variant="outlined"
         >
-          <v-avatar color="pink-lighten-5" size="56" class="mb-3">
-            <v-icon color="pink-darken-1" size="30">mdi-stethoscope</v-icon>
+          <v-avatar color="pink-darken-3" size="56" class="mb-3">
+            <v-icon color="pink-accent-1" size="30">mdi-stethoscope</v-icon>
           </v-avatar>
-          <div class="text-subtitle-1 font-weight-bold">No prenatal visits recorded yet</div>
-          <p class="text-body-2 text-medium-emphasis mt-1 mb-4">
+          <div class="text-subtitle-1 font-weight-bold text-white">No prenatal visits recorded yet</div>
+          <p class="text-body-2 text-teal-lighten-3 mt-1 mb-4">
             Log this mother's vital signs to generate an AI maternal risk triage assessment.
           </p>
           <v-btn
-            color="pink-darken-1"
+            color="pink-accent-2"
             variant="flat"
             rounded="pill"
             class="text-none font-weight-bold px-5"
@@ -168,14 +167,14 @@
         >
           <div class="d-flex justify-space-between align-center flex-wrap ga-2 mb-4">
             <div class="d-flex align-center ga-2">
-              <v-icon color="grey-darken-2" size="20">mdi-calendar-check-outline</v-icon>
-              <span class="font-weight-bold text-subtitle-1 text-white">
+              <v-icon color="teal-accent-2" size="20">mdi-calendar-check-outline</v-icon>
+              <span class="font-weight-bold text-h6 text-white">
                 {{ visit.visit_date }}
               </span>
               <v-chip
                 v-if="visit.gestational_weeks"
-                size="x-small"
-                color="pink-darken-1"
+                size="small"
+                color="pink-lighten-3"
                 variant="tonal"
                 class="font-weight-bold"
               >
@@ -186,8 +185,9 @@
             <div class="d-flex align-center ga-2">
               <v-chip
                 :color="visit.synced === 1 ? 'success' : 'warning'"
-                size="x-small"
+                size="small"
                 variant="tonal"
+                class="font-weight-bold"
               >
                 {{ visit.synced === 1 ? 'Synced' : 'Pending' }}
               </v-chip>
@@ -203,56 +203,55 @@
             </div>
           </div>
 
-          <!-- 4-Tile Clinical Vitals Grid -->
           <v-row dense>
             <v-col cols="6" sm="3">
-              <div class="vital-box pa-3 rounded-xl bg-teal-darken-4">
-                <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
-                  <v-icon size="14" color="error">mdi-water-percent</v-icon>
+              <div class="vital-tile pa-3 rounded-xl">
+                <div class="text-caption text-teal-lighten-3 d-flex align-center ga-1">
+                  <v-icon size="15" color="red-accent-2">mdi-water-percent</v-icon>
                   Blood Pressure
                 </div>
                 <div class="text-subtitle-1 font-weight-bold text-white mt-1">
                   {{ visit.systolic_bp || '-' }}/{{ visit.diastolic_bp || '-' }}
-                  <span class="text-caption font-weight-regular text-medium-emphasis">mmHg</span>
+                  <span class="text-caption font-weight-regular text-teal-lighten-4">mmHg</span>
                 </div>
               </div>
             </v-col>
 
             <v-col cols="6" sm="3">
-              <div class="vital-box pa-3 rounded-xl bg-teal-darken-4">
-                <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
-                  <v-icon size="14" color="amber-darken-3">mdi-spoon-sugar</v-icon>
+              <div class="vital-tile pa-3 rounded-xl">
+                <div class="text-caption text-teal-lighten-3 d-flex align-center ga-1">
+                  <v-icon size="15" color="amber-accent-2">mdi-spoon-sugar</v-icon>
                   Blood Glucose
                 </div>
                 <div class="text-subtitle-1 font-weight-bold text-white mt-1">
                   {{ visit.blood_glucose ?? '-' }}
-                  <span class="text-caption font-weight-regular text-medium-emphasis">mmol/L</span>
+                  <span class="text-caption font-weight-regular text-teal-lighten-4">mmol/L</span>
                 </div>
               </div>
             </v-col>
 
             <v-col cols="6" sm="3">
-              <div class="vital-box pa-3 rounded-xl bg-teal-darken-4">
-                <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
-                  <v-icon size="14" color="orange-darken-2">mdi-thermometer</v-icon>
+              <div class="vital-tile pa-3 rounded-xl">
+                <div class="text-caption text-teal-lighten-3 d-flex align-center ga-1">
+                  <v-icon size="15" color="orange-accent-2">mdi-thermometer</v-icon>
                   Body Temp
                 </div>
                 <div class="text-subtitle-1 font-weight-bold text-white mt-1">
                   {{ visit.body_temp ?? '-' }}
-                  <span class="text-caption font-weight-regular text-medium-emphasis">&deg;C</span>
+                  <span class="text-caption font-weight-regular text-teal-lighten-4">&deg;C</span>
                 </div>
               </div>
             </v-col>
 
             <v-col cols="6" sm="3">
-              <div class="vital-box pa-3 rounded-xl bg-teal-darken-4">
-                <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
-                  <v-icon size="14" color="pink-darken-1">mdi-heart-flash</v-icon>
+              <div class="vital-tile pa-3 rounded-xl">
+                <div class="text-caption text-teal-lighten-3 d-flex align-center ga-1">
+                  <v-icon size="15" color="pink-accent-2">mdi-heart-flash</v-icon>
                   Heart Rate
                 </div>
                 <div class="text-subtitle-1 font-weight-bold text-white mt-1">
                   {{ visit.heart_rate ?? '-' }}
-                  <span class="text-caption font-weight-regular text-medium-emphasis">bpm</span>
+                  <span class="text-caption font-weight-regular text-teal-lighten-4">bpm</span>
                 </div>
               </div>
             </v-col>
@@ -260,11 +259,11 @@
 
           <div
             v-if="visit.notes"
-            class="mt-3 pa-3 rounded-lg bg-amber-lighten-5 text-body-2 text-grey-lighten-2 d-flex align-start ga-2"
+            class="mt-3 pa-3 rounded-lg notes-box text-body-2 text-white d-flex align-start ga-2"
           >
-            <v-icon size="18" color="amber-darken-3" class="mt-0">mdi-note-text-outline</v-icon>
+            <v-icon size="18" color="amber-accent-2" class="mt-0">mdi-note-text-outline</v-icon>
             <div>
-              <strong class="text-caption text-uppercase text-amber-darken-4 d-block">BHW Notes</strong>
+              <strong class="text-caption text-uppercase text-amber-accent-2 d-block">BHW Notes</strong>
               {{ visit.notes }}
             </div>
           </div>
@@ -275,8 +274,8 @@
       <template v-if="patient.patient_type === 'INFANT'">
         <div class="d-flex justify-space-between align-center mb-3 px-1">
           <div class="d-flex align-center ga-2">
-            <v-icon color="light-blue-darken-2" size="22">mdi-shield-check-outline</v-icon>
-            <h2 class="text-subtitle-1 font-weight-bold text-white text-uppercase">
+            <v-icon color="light-blue-accent-2" size="22">mdi-shield-check-outline</v-icon>
+            <h2 class="text-subtitle-1 font-weight-bold text-light-blue-lighten-3 text-uppercase">
               DOH EPI Immunization Record ({{ immunizations.length }})
             </h2>
           </div>
@@ -284,22 +283,22 @@
 
         <v-card
           v-if="immunizations.length === 0"
-          class="pa-8 text-center"
+          class="chart-surface pa-8 text-center"
           rounded="xl"
           variant="outlined"
         >
-          <v-avatar color="light-blue-lighten-5" size="56" class="mb-3">
-            <v-icon color="light-blue-darken-2" size="30">mdi-needle</v-icon>
+          <v-avatar color="light-blue-darken-3" size="56" class="mb-3">
+            <v-icon color="light-blue-accent-1" size="30">mdi-needle</v-icon>
           </v-avatar>
-          <div class="text-subtitle-1 font-weight-bold">No immunizations logged yet</div>
-          <p class="text-body-2 text-medium-emphasis mt-1 mb-4">
+          <div class="text-subtitle-1 font-weight-bold text-white">No immunizations logged yet</div>
+          <p class="text-body-2 text-teal-lighten-3 mt-1 mb-4">
             Record administered DOH EPI vaccines and schedule next due dates.
           </p>
           <v-btn
-            color="light-blue-darken-2"
+            color="light-blue-accent-2"
             variant="flat"
             rounded="pill"
-            class="text-none font-weight-bold px-5"
+            class="text-light-blue-darken-4 font-weight-bold text-none px-5"
             prepend-icon="mdi-plus"
             @click="openVaccineDialog"
           >
@@ -316,26 +315,26 @@
         >
           <div class="d-flex justify-space-between align-center flex-wrap ga-3">
             <div class="d-flex align-center ga-3">
-              <v-avatar color="light-blue-lighten-5" size="46">
-                <v-icon color="light-blue-darken-2">mdi-needle</v-icon>
+              <v-avatar color="light-blue-darken-3" size="46">
+                <v-icon color="light-blue-accent-1">mdi-needle</v-icon>
               </v-avatar>
               <div>
                 <div class="d-flex align-center flex-wrap ga-2">
-                  <span class="font-weight-bold text-subtitle-1 text-white">
+                  <span class="font-weight-bold text-h6 text-white">
                     {{ shot.vaccine_name }}
                   </span>
-                  <v-chip size="x-small" color="light-blue-darken-2" variant="flat" class="font-weight-bold">
+                  <v-chip size="small" color="light-blue-accent-2" variant="flat" class="text-light-blue-darken-4 font-weight-bold">
                     Dose {{ shot.dose_number }}
                   </v-chip>
                 </div>
-                <div class="text-body-2 text-medium-emphasis mt-1 d-flex flex-wrap ga-3">
+                <div class="text-body-2 text-teal-lighten-4 mt-1 d-flex flex-wrap ga-3">
                   <span>
-                    <v-icon size="14" class="mr-1">mdi-calendar-check</v-icon>Given:
-                    <strong>{{ shot.date_administered }}</strong>
+                    <v-icon size="15" color="light-blue-accent-2" class="mr-1">mdi-calendar-check</v-icon>Given:
+                    <strong class="text-white">{{ shot.date_administered }}</strong>
                   </span>
                   <span v-if="shot.next_due_date">
-                    <v-icon size="14" class="mr-1">mdi-calendar-clock</v-icon>Next Due:
-                    <strong>{{ shot.next_due_date }}</strong>
+                    <v-icon size="15" color="light-blue-accent-2" class="mr-1">mdi-calendar-clock</v-icon>Next Due:
+                    <strong class="text-white">{{ shot.next_due_date }}</strong>
                   </span>
                 </div>
               </div>
@@ -355,6 +354,7 @@
                 :color="shot.synced === 1 ? 'success' : 'warning'"
                 size="small"
                 variant="tonal"
+                class="font-weight-bold"
               >
                 {{ shot.synced === 1 ? 'Synced' : 'Pending' }}
               </v-chip>
@@ -365,8 +365,8 @@
 
       <!-- Prenatal Checkup Dialog -->
       <v-dialog v-model="checkupDialog" max-width="580">
-        <v-card rounded="xl" class="overflow-hidden">
-          <div class="bg-pink-darken-1 text-white pa-5">
+        <v-card rounded="xl" class="chart-surface overflow-hidden">
+          <div class="bg-pink-darken-2 text-white pa-5">
             <div class="text-caption text-pink-lighten-4 font-weight-bold text-uppercase">
               Prenatal Vitals &amp; AI Risk Triage
             </div>
@@ -486,7 +486,7 @@
               </v-btn>
               <v-btn
                 type="submit"
-                color="pink-darken-1"
+                color="pink-accent-2"
                 rounded="pill"
                 size="large"
                 class="text-none font-weight-bold px-6"
@@ -500,8 +500,8 @@
 
       <!-- Infant Immunization Dialog -->
       <v-dialog v-model="vaccineDialog" max-width="520">
-        <v-card rounded="xl" class="overflow-hidden">
-          <div class="bg-light-blue-darken-2 text-white pa-5">
+        <v-card rounded="xl" class="chart-surface overflow-hidden">
+          <div class="bg-light-blue-darken-3 text-white pa-5">
             <div class="text-caption text-light-blue-lighten-4 font-weight-bold text-uppercase">
               DOH Expanded Program on Immunization
             </div>
@@ -562,10 +562,10 @@
               </v-btn>
               <v-btn
                 type="submit"
-                color="light-blue-darken-2"
+                color="light-blue-accent-2"
                 rounded="pill"
                 size="large"
-                class="text-none font-weight-bold px-6"
+                class="text-light-blue-darken-4 font-weight-bold text-none px-6"
               >
                 Save Immunization
               </v-btn>
@@ -601,7 +601,6 @@ const patient = ref<Patient | undefined>()
 const prenatalVisits = ref<PrenatalVisit[]>([])
 const immunizations = ref<Immunization[]>([])
 
-// Dialog states
 const checkupDialog = ref(false)
 const vitalsForm = ref({
   age: undefined as number | undefined,
@@ -770,31 +769,45 @@ onUnmounted(() => {
 
 <style scoped>
 .hero-pregnant {
-  background: linear-gradient(135deg, #880e4f 0%, #c2185b 55%, #e91e63 100%);
+  background: linear-gradient(135deg, #880e4f 0%, #c2185b 55%, #d81b60 100%) !important;
+  border: 1px solid rgba(244, 143, 177, 0.28);
 }
 
 .hero-infant {
-  background: linear-gradient(135deg, #01579b 0%, #0277bd 55%, #039be5 100%);
+  background: linear-gradient(135deg, #01579b 0%, #0277bd 55%, #0288d1 100%) !important;
+  border: 1px solid rgba(129, 212, 250, 0.28);
 }
 
+.chart-surface,
 .visit-card {
-  background: #ffffff;
+  background: linear-gradient(180deg, #162e32 0%, #112427 100%) !important;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.vital-tile {
+  background: rgba(0, 77, 64, 0.42);
+  border: 1px solid rgba(128, 203, 196, 0.18);
+}
+
+.notes-box {
+  background: rgba(255, 167, 38, 0.14);
+  border: 1px solid rgba(255, 167, 38, 0.28);
 }
 
 .accent-high {
-  border-left: 5px solid #d32f2f;
+  border-left: 5px solid #ef5350 !important;
 }
 
 .accent-mid {
-  border-left: 5px solid #ed6c02;
+  border-left: 5px solid #ffa726 !important;
 }
 
 .accent-low {
-  border-left: 5px solid #2e7d32;
+  border-left: 5px solid #66bb6a !important;
 }
 
 .accent-vaccine {
-  border-left: 5px solid #0288d1;
+  border-left: 5px solid #29b6f6 !important;
 }
 </style>
-
