@@ -31,13 +31,10 @@ export async function saveOfflineRecord<T extends { id: string; updated_at: stri
 ): Promise<SyncResult> {
   const localRecord = { ...record, synced: 0 }
 
-  // 1. Write immediately to local IndexedDB
   await (db[tableName] as any).put(localRecord)
 
-  // 2. Strip local-only `synced` flag before queuing for Supabase
   const { synced, ...cloudPayload } = localRecord
 
-  // Remove any older pending UPSERT for the same record so only latest state syncs
   const existingQueueItems = await db.sync_queue
     .where('record_id')
     .equals(record.id)
@@ -57,7 +54,6 @@ export async function saveOfflineRecord<T extends { id: string; updated_at: stri
     created_at: new Date().toISOString()
   })
 
-  // 3. Attempt immediate background sync if online
   if (navigator.onLine) {
     return await processSyncQueue()
   }
@@ -99,6 +95,7 @@ export async function deleteOfflineRecord(
 
   return { syncedCount: 0, failedCount: 0, lastError: null }
 }
+
 /**
  * Processes all pending items in `sync_queue` and pushes them to Supabase.
  */
@@ -130,7 +127,6 @@ export async function processSyncQueue(): Promise<SyncResult> {
   let failedCount = 0
   let lastError: string | null = null
 
-  // Ensure parent `patients` records always sync before child visits/immunizations
   const orderedItems = [...pendingItems].sort((a, b) => {
     const prioA = TABLE_PRIORITY[a.table_name as SyncableTable] ?? 99
     const prioB = TABLE_PRIORITY[b.table_name as SyncableTable] ?? 99
@@ -181,8 +177,7 @@ export async function processSyncQueue(): Promise<SyncResult> {
 
 /**
  * Pulls updated cloud records from Supabase into local IndexedDB cache
- * without overwriting local records that still have pending offline changes
- * or have a newer local `updated_at` timestamp.
+ * and prunes local synced records that were deleted remotely on other devices.
  */
 export async function pullFromCloud(since?: string): Promise<{ error: string | null; pulledCount: number }> {
   if (!navigator.onLine) {
@@ -192,8 +187,35 @@ export async function pullFromCloud(since?: string): Promise<{ error: string | n
   const tables: SyncableTable[] = ['patients', 'prenatal_visits', 'immunizations']
   let maxTimestamp = since || ''
   let pulledCount = 0
+  let deletedCount = 0
 
   for (const table of tables) {
+    // 1. Fetch active cloud IDs to reconcile remote deletions
+    const { data: cloudIdRows, error: idError } = await supabase
+      .from(table)
+      .select('id')
+
+    if (idError) {
+      console.error(`ID reconciliation failed for ${table}:`, idError)
+      return { error: idError.message, pulledCount }
+    }
+
+    const activeCloudIds = new Set((cloudIdRows || []).map((r: any) => r.id))
+    const syncedLocalRows = await (db[table] as any)
+      .where('synced')
+      .equals(1)
+      .toArray()
+
+    const staleLocalIds = syncedLocalRows
+      .filter((r: any) => !activeCloudIds.has(r.id))
+      .map((r: any) => r.id)
+
+    if (staleLocalIds.length > 0) {
+      await (db[table] as any).bulkDelete(staleLocalIds)
+      deletedCount += staleLocalIds.length
+    }
+
+    // 2. Pull newly inserted or updated cloud rows
     let query = supabase.from(table).select('*')
     if (since) {
       query = query.gt('updated_at', since)
@@ -247,8 +269,10 @@ export async function pullFromCloud(since?: string): Promise<{ error: string | n
     localStorage.setItem(LAST_PULL_KEY, maxTimestamp)
   }
 
-  if (pulledCount > 0) {
-    window.dispatchEvent(new CustomEvent(SYNC_COMPLETE_EVENT, { detail: { pulledCount } }))
+  if (pulledCount > 0 || deletedCount > 0) {
+    window.dispatchEvent(
+      new CustomEvent(SYNC_COMPLETE_EVENT, { detail: { pulledCount, deletedCount } })
+    )
   }
 
   return { error: null, pulledCount }
