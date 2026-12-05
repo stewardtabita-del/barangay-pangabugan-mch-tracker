@@ -338,13 +338,31 @@ onUnmounted(() => {
 <style>
 .mch-canvas {
   min-height: 100vh;
-  background-color: #f2f7f6;
+  background-color: #dceee9;
   background-image:
-    radial-gradient(at 8% 0%, rgba(0, 137, 123, 0.12) 0px, transparent 48%),
-    radial-gradient(at 95% 12%, rgba(2, 136, 209, 0.09) 0px, transparent 45%),
-    radial-gradient(at 50% 100%, rgba(216, 27, 96, 0.05) 0px, transparent 52%),
-    radial-gradient(rgba(0, 77, 64, 0.08) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 22px 22px;
+    radial-gradient(circle at 12% 8%, rgba(0, 121, 107, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 88% 18%, rgba(2, 136, 209, 0.18) 0%, transparent 44%),
+    radial-gradient(circle at 50% 95%, rgba(0, 77, 64, 0.16) 0%, transparent 50%),
+    linear-gradient(160deg, #e3f3ef 0%, #d4eae5 50%, #dcecf4 100%);
+  position: relative;
+}
+
+.mch-canvas::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+  background-image:
+    linear-gradient(to right, rgba(0, 105, 92, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 105, 92, 0.14) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.mch-canvas > * {
+  position: relative;
+  z-index: 1;
 }
 
 .mch-canvas .v-container {
